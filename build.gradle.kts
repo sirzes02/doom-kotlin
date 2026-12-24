@@ -61,7 +61,11 @@ spotless {
         target("src/**/*.kt")
         // Tables of numbers keep their rows between // spotless:off and // spotless:on
         toggleOffOn()
+        // ktfmt cannot read `val [x, y] = point` yet: it gets `val (ᐁx, y) = point`, and the brackets come back after.
+        // The mark is a letter nobody uses, so the name is still valid. Remove both steps when ktfmt learns the syntax.
+        replaceRegex("hide brackets", """(?<=[\s({])\[(\s*\w[^\[\]()]*)](?=\s*(?:=(?!=)|in\b|->))""", "(ᐁ$1)")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(120) }
+        replaceRegex("restore brackets", """\((\s*)ᐁ([^()]*)\)""", "[$1$2]")
     }
     kotlinGradle {
         target("*.gradle.kts")

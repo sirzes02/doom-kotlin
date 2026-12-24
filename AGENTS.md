@@ -33,6 +33,7 @@
 - `val` before `var`; read-only `List` in public APIs, and primitive arrays (`IntArray`, `ByteArray`) for tables and hot loops.
 - Functions that need no state go at the top level of a file, not inside an `object`.
 - `data class` for plain data, `value class` for numbers with a meaning, `enum class` or `sealed interface` with an exhaustive `when` instead of integer constants.
+- Destructure by position with brackets, `val [x, y] = point`, not parentheses. ktfmt cannot read them yet: two steps in `build.gradle.kts` hide them from it.
 - Nullable types only when absence is real. No `!!`: use `?.`, `?:`, `requireNotNull` or `checkNotNull`.
 - `UByte`, `UShort` and `UInt` where the original is unsigned. `Int` overflow wraps, as the original expects; never `Double`.
 - No allocation in the hot loops: a `value class` is boxed when it is nullable, generic or used as an interface.
