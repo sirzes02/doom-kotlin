@@ -1,0 +1,74 @@
+# Roadmap
+
+The files of `reference/DOOM/linuxdoom-1.10/`, in the order we port them, with the part of Kotlin each one teaches.
+Everything is written from scratch from the original C, not migrated from the Java port.
+Mark a file when its Kotlin version and tests are done. Names and features may change when we reach them.
+
+## Phase 1: foundations — the basics of the language
+
+At the end: the arithmetic of the whole game.
+
+- [ ] `doomdef.h` (VERSION) → `doom.app` (`Version.kt`, `Main.kt`): `fun`, `val` and `const val`, top-level functions, string templates. Written with the project setup; lesson 1 reads it
+- [ ] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension properties, `companion object`
+- [ ] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `IntArray`
+- [ ] `m_bbox` → `doom.math.BoundingBox`: default and named arguments, `in`, ranges, `when`
+- [ ] `tables` → `doom.math.Angle`, `Tables`: `UInt`, `infix` functions, `by lazy`, reading resources with `use`
+- [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), collections
+- [ ] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
+
+## Phase 2: the WAD file — data and collections
+
+At the end: a program that lists the contents of `doom1.wad`.
+
+- [ ] `w_wad` → `doom.wad.WadFile`: `data class`, destructuring, `require` and exceptions, `Sequence`, Java interoperability (`ByteBuffer`)
+- [ ] `doomdata.h` → `doom.wad.MapFormat`: extension functions, lambdas, generic and `inline` functions
+
+## Phase 3: pictures — functions as values
+
+At the end: the title screen saved as an image file.
+
+- [ ] `v_video` → `doom.video.Screen`, `Palette`: lambdas with receiver, scope functions (`apply`, `let`, `run`), indexing operators
+
+## Phase 4: window and input — working with Java
+
+At the end: the title screen in a window.
+
+- [ ] `i_video` → `doom.platform.Window`: extending Java classes, SAM conversions, `object` expressions
+- [ ] `i_system`, `i_main` → `doom.platform.SystemClock`, `doom.Main`: interfaces, `fun interface`
+- [ ] `d_event.h` → `doom.app.Event`: `sealed interface`, `data object`, exhaustive `when`
+
+## Phase 5: the renderer — fast Kotlin
+
+At the end: walking through E1M1 in 3D, without collisions.
+
+- [ ] `r_defs.h`, `p_setup` → `doom.play` (`Level`, `MapLoader`): `lateinit`, building objects that refer to each other
+- [ ] `r_main`, `r_bsp` → `doom.render.View`, `Bsp`: smart casts, `tailrec`, `inline` functions without allocations
+- [ ] `r_data`, `r_draw` → `doom.render.Textures`, `Draw`: hot loops, bytecode of `for` over ranges
+- [ ] `r_segs`, `r_plane`, `r_sky` → `doom.render.Walls`, `Planes`
+- [ ] `r_things` → `doom.render.Sprites`: `Comparator` builders, sorting
+
+## Phase 6: the simulation — designing with types
+
+At the end: the game can be played.
+
+- [ ] `info` → `doom.play.Info`: `enum class` with properties, function references
+- [ ] `d_think.h`, `p_tick` → `doom.play.Thinkers`: abstract classes, custom iterators
+- [ ] `p_mobj`, `p_maputl`, `p_map`, `p_sight` → `doom.play`: class delegation, `EnumSet`, higher-order functions
+- [ ] `d_player.h`, `p_user`, `p_pspr` → `doom.play`: property delegates
+- [ ] `p_inter`, `p_enemy` → `doom.play`
+- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
+
+## Phase 7: the game around it — building a DSL
+
+At the end: menus, status bar, levels one after another, saved games.
+
+- [ ] `g_game`, `d_main` → `doom.game`
+- [ ] `m_menu`, `m_misc`, `m_cheat` → `doom.ui`: type-safe builders (`@DslMarker`)
+- [ ] `st_lib`, `st_stuff`, `hu_lib`, `hu_stuff`, `am_map`, `wi_stuff`, `f_finale`, `f_wipe`, `dstrings` → `doom.ui`
+- [ ] `p_saveg` → `doom.game.SavedGame`
+
+## Phase 8: sound — coroutines
+
+At the end: sound effects and music, with Java Sound.
+
+- [ ] `s_sound`, `sounds`, `i_sound` → `doom.sound`, `doom.platform.Sound`: coroutines, compared with a plain thread
