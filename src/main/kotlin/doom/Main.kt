@@ -2,15 +2,32 @@ package doom
 
 import doom.app.Arguments
 import doom.app.versionText
+import doom.wad.Wad
+import java.nio.file.NoSuchFileException
+import kotlin.io.path.Path
 
-private const val DEFAULT_SKILL = 3
+private const val DEFAULT_IWAD = "wads/doom1.wad"
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
     val arguments = Arguments(args.toList())
-
     println("DOOM v${versionText()} (Kotlin port)")
-    println("Skill: ${arguments.number("-skill") ?: DEFAULT_SKILL}")
-    if ("-nomonsters" in arguments) println("No monsters")
-    for (file in arguments.list("-file")) println("Adding $file")
+
+    val files = listOf(arguments["-iwad"] ?: DEFAULT_IWAD) + arguments.list("-file")
+    val wad = files.map(::openFile).reduce(Wad::plus)
+    println("${wad.lumps.size} lumps")
+
+    // Not in the original: shows what the files hold
+    if ("-lumps" in arguments) {
+        for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
+    }
 }
+
+/** As in the original, a file that is not there is only reported. */
+private fun openFile(name: String): Wad =
+    try {
+        Wad.read(Path(name)).also { println(" adding $name") }
+    } catch (_: NoSuchFileException) {
+        println(" couldn't open $name")
+        Wad(emptyList())
+    }

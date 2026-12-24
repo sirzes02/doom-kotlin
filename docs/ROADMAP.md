@@ -20,8 +20,8 @@ At the end: the arithmetic of the whole game.
 
 At the end: a program that lists the contents of `doom1.wad`.
 
-- [ ] `w_wad` → `doom.wad.Wad`, `Lump`: Java interoperability (`ByteBuffer`, `Path`), exceptions, `try` as an expression, maps, destructuring, function references
-- [ ] `doomdata.h` → `doom.wad.MapFormat`: extension functions, lambdas, generic and `inline` functions
+- [x] `w_wad` → `doom.wad.Wad`, `Lump`: Java interoperability (`ByteBuffer`, `Path`), exceptions, `try` as an expression, maps, destructuring, function references
+- [ ] `doomdata.h` → `doom.wad.MapData`: generic and `inline` functions, lambdas with receiver, `enum class`, local functions, `internal`
 
 ## Phase 3: pictures — functions as values
 
