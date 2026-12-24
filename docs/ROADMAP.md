@@ -21,13 +21,13 @@ At the end: the arithmetic of the whole game.
 At the end: a program that lists the contents of `doom1.wad`.
 
 - [x] `w_wad` → `doom.wad.Wad`, `Lump`: Java interoperability (`ByteBuffer`, `Path`), exceptions, `try` as an expression, maps, destructuring, function references
-- [ ] `doomdata.h` → `doom.wad.MapData`: generic and `inline` functions, lambdas with receiver, `enum class`, local functions, `internal`
+- [x] `doomdata.h` → `doom.wad.MapData`: generic and `inline` functions, lambdas with receiver, `enum class`, local functions, `internal`
 
 ## Phase 3: pictures — functions as values
 
 At the end: the title screen saved as an image file.
 
-- [ ] `v_video` → `doom.video.Screen`, `Palette`: lambdas with receiver, scope functions (`apply`, `let`, `run`), indexing operators
+- [ ] `v_video` → `doom.video.Screen`, `Patch`, `Palette`: `buildList`, scope functions, operators with several indexes, secondary parameters by default
 
 ## Phase 4: window and input — working with Java
 

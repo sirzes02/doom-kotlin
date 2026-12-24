@@ -2,6 +2,7 @@ package doom
 
 import doom.app.Arguments
 import doom.app.versionText
+import doom.wad.MapData
 import doom.wad.Wad
 import java.nio.file.NoSuchFileException
 import kotlin.io.path.Path
@@ -21,6 +22,8 @@ fun main(args: Array<String>) {
     if ("-lumps" in arguments) {
         for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
     }
+
+    arguments["-map"]?.let { println(describe(MapData.read(wad, it))) }
 }
 
 /** As in the original, a file that is not there is only reported. */
@@ -31,3 +34,13 @@ private fun openFile(name: String): Wad =
         println(" couldn't open $name")
         Wad(emptyList())
     }
+
+private fun describe(map: MapData): String =
+    """
+    ${map.name}
+      ${map.things.size} things
+      ${map.lines.size} lines, ${map.lines.count { it.left == null }} of them with one side
+      ${map.sectors.size} sectors
+      ${map.nodes.size} nodes and ${map.subSectors.size} subsectors
+    """
+        .trimIndent()

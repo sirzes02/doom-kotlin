@@ -74,7 +74,7 @@ private fun ByteBuffer.readLump(): Lump {
 }
 
 /** Reads a text of [length] bytes, which ends before if there is a zero. */
-private fun ByteBuffer.readText(length: Int): String {
+internal fun ByteBuffer.readText(length: Int): String {
     val bytes = ByteArray(length)
     get(bytes)
     return String(bytes, Charsets.ISO_8859_1).substringBefore('\u0000')
