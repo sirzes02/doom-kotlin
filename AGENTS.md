@@ -41,7 +41,8 @@
 
 ## Testing
 
-- `kotlin.test` run by JUnit 6, in `src/test/kotlin`, mirroring `src/main/kotlin` (`doom/math/Fixed.kt` → `doom/math/FixedTest.kt`), tagged with the folder (`@Tag("math")`). Test names are sentences between backticks.
+- JUnit 6 with the assertions of `kotlin.test`, in `src/test/kotlin`, mirroring `src/main/kotlin` (`doom/math/Fixed.kt` → `doom/math/FixedTest.kt`), tagged with the folder (`@Tag("math")`). Test names are sentences between backticks.
+- Import `org.junit.jupiter.api.Test`, not `kotlin.test.Test`: it is the same annotation, but the VS Code extension does not see through the alias and its run button fails (`junit/textui/TestRunner`).
 - `doom.platform` and `Main.kt` are checked by running the game and are left out of coverage.
 
 ## Build workflow

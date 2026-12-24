@@ -1,8 +1,8 @@
 package doom.app
 
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
 
 @Tag("app")
 class VersionTest {

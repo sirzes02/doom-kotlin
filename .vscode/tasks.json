@@ -17,6 +17,27 @@
             "problemMatcher": []
         },
         {
+            "label": "Tests in this file",
+            "type": "shell",
+            "command": "./gradlew test --rerun --tests \"*.${fileBasenameNoExtension}\"",
+            "problemMatcher": []
+        },
+        {
+            // Used by "Debug tests in this file" (launch.json): it is ready when the test JVM starts listening
+            "label": "Tests in this file, waiting for the debugger",
+            "type": "shell",
+            "command": "./gradlew test --rerun --debug-jvm --console=plain --tests \"*.${fileBasenameNoExtension}\"",
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": { "regexp": "^(\\b)$", "file": 1, "message": 1 },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^> Task :test$",
+                    "endsPattern": "Listening for transport dt_socket at address: 5005|BUILD FAILED"
+                }
+            }
+        },
+        {
             "label": "Run doom",
             "type": "shell",
             "command": "./gradlew run",

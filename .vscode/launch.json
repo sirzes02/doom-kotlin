@@ -1,0 +1,22 @@
+{
+    // Run and Debug (F5), with the debugger of the Kotlin extension by JetBrains (recommended in extensions.json).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug doom",
+            "type": "intellij_jvm",
+            "request": "launch",
+            "mainClass": "doom.MainKt",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            // Gradle runs the tests of the open file (such as FixedTest.kt) and waits on port 5005 for the debugger
+            "name": "Debug tests in this file",
+            "type": "intellij_jvm",
+            "request": "attach",
+            "hostName": "localhost",
+            "port": 5005,
+            "preLaunchTask": "Tests in this file, waiting for the debugger"
+        }
+    ]
+}
