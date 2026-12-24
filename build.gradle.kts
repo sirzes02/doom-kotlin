@@ -59,6 +59,8 @@ tasks.test {
 spotless {
     kotlin {
         target("src/**/*.kt")
+        // Tables of numbers keep their rows between // spotless:off and // spotless:on
+        toggleOffOn()
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle().configure { it.setMaxWidth(120) }
     }
     kotlinGradle {

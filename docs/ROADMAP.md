@@ -10,8 +10,8 @@ At the end: the arithmetic of the whole game.
 
 - [x] `doomdef.h` (VERSION) → `doom.app` (`Version.kt`, `Main.kt`): `fun`, `val` and `const val`, top-level functions, string templates
 - [x] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension functions, `companion object`
-- [ ] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `IntArray`
-- [ ] `m_bbox` → `doom.math.BoundingBox`: default and named arguments, `in`, ranges, `when`
+- [x] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `require`, `IntArray`
+- [ ] `m_bbox` → `doom.math.BoundingBox`: `data class`, `copy`, named arguments, `if` as an expression
 - [ ] `tables` → `doom.math.Angle`, `Tables`: `UInt`, `infix` functions, `by lazy`, reading resources with `use`
 - [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), collections
 - [ ] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
@@ -20,7 +20,7 @@ At the end: the arithmetic of the whole game.
 
 At the end: a program that lists the contents of `doom1.wad`.
 
-- [ ] `w_wad` → `doom.wad.WadFile`: `data class`, destructuring, `require` and exceptions, `Sequence`, Java interoperability (`ByteBuffer`)
+- [ ] `w_wad` → `doom.wad.WadFile`: destructuring, exceptions, `Sequence`, Java interoperability (`ByteBuffer`)
 - [ ] `doomdata.h` → `doom.wad.MapFormat`: extension functions, lambdas, generic and `inline` functions
 
 ## Phase 3: pictures — functions as values
