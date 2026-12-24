@@ -13,14 +13,14 @@ At the end: the arithmetic of the whole game.
 - [x] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `require`, `IntArray`
 - [x] `m_bbox` → `doom.math.BoundingBox`: `data class`, `copy`, named arguments, `if` as an expression
 - [x] `tables`, `r_main` (R_PointToAngle) → `doom.math.Angle`: `UInt`, computed properties, platform types, reading resources with `useLines`
-- [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), `let`, `takeIf`, `operator` `get` and `contains`, lists
-- [ ] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
+- [x] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), `let`, `takeIf`, `operator` `get` and `contains`, lists
+- [x] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
 
 ## Phase 2: the WAD file — data and collections
 
 At the end: a program that lists the contents of `doom1.wad`.
 
-- [ ] `w_wad` → `doom.wad.WadFile`: destructuring, exceptions, `Sequence`, Java interoperability (`ByteBuffer`)
+- [ ] `w_wad` → `doom.wad.Wad`, `Lump`: Java interoperability (`ByteBuffer`, `Path`), exceptions, `try` as an expression, maps, destructuring, function references
 - [ ] `doomdata.h` → `doom.wad.MapFormat`: extension functions, lambdas, generic and `inline` functions
 
 ## Phase 3: pictures — functions as values
