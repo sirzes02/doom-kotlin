@@ -11,7 +11,7 @@ At the end: the arithmetic of the whole game.
 - [x] `doomdef.h` (VERSION) → `doom.app` (`Version.kt`, `Main.kt`): `fun`, `val` and `const val`, top-level functions, string templates
 - [x] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension functions, `companion object`
 - [x] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `require`, `IntArray`
-- [ ] `m_bbox` → `doom.math.BoundingBox`: `data class`, `copy`, named arguments, `if` as an expression
+- [x] `m_bbox` → `doom.math.BoundingBox`: `data class`, `copy`, named arguments, `if` as an expression
 - [ ] `tables` → `doom.math.Angle`, `Tables`: `UInt`, `infix` functions, `by lazy`, reading resources with `use`
 - [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), collections
 - [ ] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
