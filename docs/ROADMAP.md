@@ -8,8 +8,8 @@ Mark a file when its Kotlin version and tests are done. Names and features may c
 
 At the end: the arithmetic of the whole game.
 
-- [ ] `doomdef.h` (VERSION) → `doom.app` (`Version.kt`, `Main.kt`): `fun`, `val` and `const val`, top-level functions, string templates. Written with the project setup; lesson 1 reads it
-- [ ] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension properties, `companion object`
+- [x] `doomdef.h` (VERSION) → `doom.app` (`Version.kt`, `Main.kt`): `fun`, `val` and `const val`, top-level functions, string templates
+- [x] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension functions, `companion object`
 - [ ] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `IntArray`
 - [ ] `m_bbox` → `doom.math.BoundingBox`: default and named arguments, `in`, ranges, `when`
 - [ ] `tables` → `doom.math.Angle`, `Tables`: `UInt`, `infix` functions, `by lazy`, reading resources with `use`
