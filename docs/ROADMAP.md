@@ -12,8 +12,8 @@ At the end: the arithmetic of the whole game.
 - [x] `m_fixed` → `doom.math.Fixed`: `value class`, operator overloading, extension functions, `companion object`
 - [x] `m_random` → `doom.math.Random`: classes, primary constructors, properties with `private set`, `require`, `IntArray`
 - [x] `m_bbox` → `doom.math.BoundingBox`: `data class`, `copy`, named arguments, `if` as an expression
-- [ ] `tables` → `doom.math.Angle`, `Tables`: `UInt`, `infix` functions, `by lazy`, reading resources with `use`
-- [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), collections
+- [x] `tables`, `r_main` (R_PointToAngle) → `doom.math.Angle`: `UInt`, computed properties, platform types, reading resources with `useLines`
+- [ ] `m_argv` → `doom.app.Arguments`: null safety (`?.`, `?:`, smart casts), `let`, `takeIf`, `operator` `get` and `contains`, lists
 - [ ] `doomtype.h`, `m_swap`, `z_zone`: nothing to port, Kotlin and the JVM replace them
 
 ## Phase 2: the WAD file — data and collections
