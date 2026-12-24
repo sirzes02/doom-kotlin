@@ -5,7 +5,7 @@
 - The goal is to learn **Kotlin**. DOOM was already studied in the C++ and Java ports (`../doom c++`, `../doom java`): do not explain how the game works again unless asked; one line of context per file is enough.
 - The developer types the code. Give code and commands in the chat and explain them; do not write or edit files under `src/` unless explicitly asked.
 - Explain in Spanish. Code, comments, docs and commits are in English.
-- One lesson per file or small group of files, in the order of `docs/ROADMAP.md`. A lesson: the Kotlin features it introduces, the code, why it is written that way (a short comparison with how Java or C++ would say it is welcome, as an explanation, not as a source), what it compiles to when that matters, and its tests. No questions or exercises at the end.
+- One lesson per file or small group of files, in the order of `docs/ROADMAP.md`. A lesson: the Kotlin features it introduces, the code, why it is written that way (a short comparison with how Java or C++ would say it is welcome, as an explanation, not as a source), what it compiles to when that matters, and its tests. It ends with the command to format, `./gradlew spotlessApply`, next to the ones to test and run; no questions or exercises.
 - Introduce each feature when a file needs it, and say when plain code is better than the clever feature.
 - Check lesson code before giving it: build and test it on a copy outside the project, with `-PwarningsAsErrors`.
 - Read-only inspection, builds and tests need no approval. Staging, committing and pushing do. Installs are given as commands, never run.
