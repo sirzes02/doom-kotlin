@@ -4,7 +4,7 @@
 #   2. finds JDK 25 and says how to make it the default in the shell
 #   3. downloads id Software's original source to reference/DOOM, to read it next to the port
 #   4. turns on the shared git hooks (scripts/hooks)
-#   5. builds and tests with the Gradle wrapper (format, compiler warnings, tests and coverage)
+#   5. builds and tests with the Gradle wrapper (compiler warnings, tests and coverage)
 #   ./scripts/setup.sh
 # Safe to run again at any time: every step skips what is already done.
 set -euo pipefail
@@ -51,7 +51,7 @@ fi
 step "Git hooks"
 if git rev-parse --git-dir > /dev/null 2>&1; then
     git config core.hooksPath scripts/hooks
-    echo "pre-commit formats the staged Kotlin files; commit-msg checks Conventional Commits."
+    echo "commit-msg checks Conventional Commits."
 else
     warn "not a git repository: hooks not enabled"
 fi
@@ -63,4 +63,4 @@ echo ""
 echo "✅ Ready. Next:"
 echo "   ./gradlew run          run the port"
 echo "   docs/ROADMAP.md        what is ported and what comes next"
-echo "   CONTRIBUTING.md        how to format, analyze and commit"
+echo "   CONTRIBUTING.md        how to port a file, check and commit"

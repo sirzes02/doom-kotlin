@@ -1,17 +1,8 @@
 {
-    // Formatting belongs to Spotless with ktfmt (./gradlew spotlessApply, and the pre-commit hook), not to the editor:
-    // two formatters would undo each other's work.
-    "editor.formatOnSave": false,
-    // Format on save with Spotless instead, one file at a time. Needs the Run on Save extension (extensions.json).
-    "emeraldwalk.runonsave": {
-        "commands": [
-            {
-                "match": "\\.kt$",
-                "cmd": "cd \"${workspaceFolder}\" && ./gradlew --quiet spotlessApply -PspotlessIdeHook=\"${file}\""
-            }
-        ]
-    },
+    // The Kotlin extension formats each file when it is saved. It is the only formatter of the project.
     "[kotlin]": {
+        "editor.defaultFormatter": "JetBrains.kotlin-server",
+        "editor.formatOnSave": true,
         "editor.rulers": [120],
         "editor.tabSize": 4
     }

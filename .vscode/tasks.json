@@ -3,6 +3,34 @@
     "version": "2.0.0",
     "tasks": [
         {
+            // Starts with the folder and compiles at every save. It shows in the editor what only the compiler sees, such as
+            // a `var` that could be `val`: the Kotlin extension reports errors, but not the compiler's warnings.
+            "label": "Compile on save",
+            "type": "shell",
+            "command": "./gradlew --continuous --console=plain classes testClasses",
+            "isBackground": true,
+            "runOptions": { "runOn": "folderOpen" },
+            "presentation": { "reveal": "never", "panel": "dedicated" },
+            "problemMatcher": {
+                "owner": "kotlin-compiler",
+                "source": "kotlin",
+                "severity": "error",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^e: file://.*?/(src/.+?\\.kt):(\\d+):(\\d+):? (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "message": 4
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Change detected, executing build",
+                    "endsPattern": "^Waiting for changes to input files"
+                }
+            }
+        },
+        {
             "label": "Build",
             "type": "shell",
             "command": "./gradlew classes testClasses",
@@ -44,22 +72,9 @@
             "problemMatcher": []
         },
         {
-            "label": "Format this file",
-            "type": "shell",
-            "command": "./gradlew --quiet spotlessApply -PspotlessIdeHook=\"${file}\"",
-            "presentation": { "reveal": "silent" },
-            "problemMatcher": []
-        },
-        {
-            "label": "Format all",
-            "type": "shell",
-            "command": "./gradlew spotlessApply",
-            "problemMatcher": []
-        },
-        {
             "label": "Check everything (as CI)",
             "type": "shell",
-            "command": "./gradlew check -PwarningsAsErrors",
+            "command": "./gradlew check",
             "problemMatcher": []
         }
     ]

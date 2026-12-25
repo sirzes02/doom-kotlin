@@ -9,9 +9,12 @@ The coding rules are in [AGENTS.md](AGENTS.md) (they apply to people too) and th
 tests. It is safe to run again. Gradle comes with the wrapper (`./gradlew`) and downloads the Kotlin compiler: there is
 no Kotlin to install.
 
-VS Code suggests its extensions when you open the folder: **Kotlin** by JetBrains (completion and errors), **Gradle for
-Java**, **Run on Save** (formats each Kotlin file with Spotless when you save it) and **EditorConfig**. `Cmd+Shift+B`
-builds. IntelliJ IDEA opens the folder as it is.
+VS Code suggests its extensions when you open the folder: **Kotlin** by JetBrains (completion, errors, and the format of
+each file when you save it), **Gradle for Java** and **EditorConfig**. Each VS Code profile has its own extensions:
+install them in the one you use here. `Cmd+Shift+B` builds. IntelliJ IDEA opens the folder as it is.
+
+The task **Compile on save** starts with the folder, once you allow automatic tasks, and shows the compiler's warnings in
+the editor. The Kotlin extension alone does not report them.
 
 ## Porting a file
 
@@ -30,10 +33,8 @@ builds. IntelliJ IDEA opens the folder as it is.
 CI runs the same check:
 
 ```sh
-./gradlew check -PwarningsAsErrors    # format, compiler warnings, tests, coverage minimum (80% of lines)
+./gradlew check    # compiler warnings, tests, coverage minimum (80% of lines)
 ```
-
-`./gradlew spotlessApply` fixes the formatting; the pre-commit hook does it for the staged files.
 
 ## Commits
 

@@ -2,7 +2,6 @@
     "recommendations": [
         "JetBrains.kotlin-server",
         "vscjava.vscode-gradle",
-        "emeraldwalk.runonsave",
         "EditorConfig.EditorConfig"
     ]
 }

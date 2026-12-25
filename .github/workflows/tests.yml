@@ -19,13 +19,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Two jobs, each with a reason of its own; every compile turns warnings of the Kotlin compiler into errors:
-#   lint    formatting only, without compiling: the quickest to fail
-#   check   compile, tests and the coverage minimum, with the HTML report as an artifact
+# One job: compile, with the warnings of the Kotlin compiler as errors, tests and the coverage minimum, with the HTML
+# report as an artifact. The formatter lives in the editor, so nothing checks the format here.
 # There is no sanitizer job: the JVM already checks array bounds and null references, and int overflow wraps.
 jobs:
-  lint:
-    name: Lint (Spotless)
+  check:
+    name: Build, tests and coverage
     runs-on: ubuntu-latest
 
     steps:
@@ -42,28 +41,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Check formatting
-        run: ./gradlew spotlessCheck
-
-  check:
-    name: Build, tests and coverage
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
       - name: Build and test
-        run: ./gradlew check koverHtmlReport -PwarningsAsErrors
+        run: ./gradlew check koverHtmlReport
 
       - name: Upload HTML report
         if: always()

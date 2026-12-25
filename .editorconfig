@@ -1,5 +1,5 @@
-# Editor settings for every file type (https://editorconfig.org). Kotlin formatting itself is defined by
-# ktfmt through Spotless (build.gradle.kts); this file covers the rest (Gradle, JSON, YAML, shell, Markdown).
+# Editor settings for every file type (https://editorconfig.org). Kotlin files are
+# also formatted on save by the Kotlin extension (.vscode/settings.json).
 root = true
 
 [*]
