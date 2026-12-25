@@ -5,8 +5,12 @@ import doom.app.Event
 import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
+import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
+import doom.play.Level
+import doom.play.buildLevel
+import doom.play.subSectorAt
 import doom.video.Palette
 import doom.video.Patch
 import doom.video.Screen
@@ -17,6 +21,9 @@ import javax.imageio.ImageIO
 import kotlin.io.path.Path
 
 private const val DEFAULT_IWAD = "wads/doom1.wad"
+
+/** The type of the thing that marks where the first player starts. */
+private const val PLAYER_1_START = 1
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
@@ -32,7 +39,7 @@ fun main(args: Array<String>) {
     val picture = arguments["-picture"]
     when {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
-        map != null -> println(describe(MapData.read(wad, map)))
+        map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
         else -> play(wad)
     }
@@ -81,15 +88,20 @@ private fun openFile(name: String): Wad =
         Wad(emptyList())
     }
 
-private fun describe(map: MapData): String =
-    """
-    ${map.name}
-      ${map.things.size} things
-      ${map.lines.size} lines, ${map.lines.count { it.left == null }} of them with one side
-      ${map.sectors.size} sectors
-      ${map.nodes.size} nodes and ${map.subSectors.size} subsectors
+private fun describe(level: Level): String {
+    (val x, val y) = level.things.first { it.type == PLAYER_1_START }
+    val room = level.bsp.subSectorAt(x.toFixed(), y.toFixed()).sector
+
+    return """
+    ${level.name}
+      ${level.things.size} things
+      ${level.lines.size} lines, ${level.lines.count { it.left == null }} of them with one side
+      ${level.sectors.size} sectors
+      the player starts at ($x, $y), in a sector with ${room.lines.size} lines,
+      with the floor at ${room.floorHeight.toInt()} and the ceiling at ${room.ceilingHeight.toInt()}
     """
         .trimIndent()
+}
 
 private fun savePicture(wad: Wad, name: String) {
     val screen = Screen().apply { draw(Patch.read(wad[name])) }

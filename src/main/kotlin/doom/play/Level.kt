@@ -1,0 +1,106 @@
+// Ported from linuxdoom-1.10/r_defs.h and doomdata.h (ML_...)
+// Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
+package doom.play
+
+import doom.math.Angle
+import doom.math.BoundingBox
+import doom.math.Fixed
+import doom.wad.MapThing
+
+/** A map ready to be played and drawn: its parts refer to each other, and not to a number in a list. */
+class Level(
+    val name: String,
+    val things: List<MapThing>,
+    val sectors: List<Sector>,
+    val lines: List<Line>,
+    val bsp: BspPart,
+)
+
+class Vertex(val x: Fixed, val y: Fixed)
+
+/** An area with one floor and one ceiling. Both can move, and the light can change. */
+class Sector(
+    var floorHeight: Fixed,
+    var ceilingHeight: Fixed,
+    var floorFlat: String,
+    val ceilingFlat: String,
+    var light: Int,
+    var special: Int,
+    val tag: Int,
+) {
+    /** The lines around it. They need the sectors to exist first, so [buildLevel] sets this at the end. */
+    lateinit var lines: List<Line>
+}
+
+/** What a line shows to the [sector] in front of it. A texture is null where nothing is drawn. */
+class Side(
+    var textureOffset: Fixed,
+    val rowOffset: Fixed,
+    var topTexture: String?,
+    var bottomTexture: String?,
+    var middleTexture: String?,
+    val sector: Sector,
+)
+
+/** The flags of a line, in the order of their bits. */
+enum class LineFlag {
+    BLOCKING,
+    BLOCK_MONSTERS,
+    TWO_SIDED,
+    DONT_PEG_TOP,
+    DONT_PEG_BOTTOM,
+    SECRET,
+    SOUND_BLOCK,
+    DONT_DRAW,
+    MAPPED;
+
+    val bit: Int
+        get() = 1 shl ordinal
+}
+
+enum class Slope {
+    HORIZONTAL,
+    VERTICAL,
+    POSITIVE,
+    NEGATIVE,
+}
+
+/** A line from [start] to [end]. [left] is null when nobody can be behind it. */
+class Line(
+    val start: Vertex,
+    val end: Vertex,
+    private val flags: Int,
+    var special: Int,
+    val tag: Int,
+    val right: Side,
+    val left: Side?,
+) {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+
+    val slope =
+        when {
+            dx == Fixed.ZERO -> Slope.VERTICAL
+            dy == Fixed.ZERO -> Slope.HORIZONTAL
+            dy / dx > Fixed.ZERO -> Slope.POSITIVE
+            else -> Slope.NEGATIVE
+        }
+
+    val box = BoundingBox.EMPTY.including(start.x, start.y).including(end.x, end.y)
+
+    fun has(flag: LineFlag): Boolean = flags and flag.bit != 0
+}
+
+/** The part of one side of a [line] that belongs to one subsector. The renderer draws segs, not lines. */
+class Seg(
+    val start: Vertex,
+    val end: Vertex,
+    val angle: Angle,
+    val offset: Fixed,
+    val line: Line,
+    val side: Side,
+    val backSector: Sector?,
+) {
+    val frontSector: Sector
+        get() = side.sector
+}
