@@ -6,7 +6,7 @@ package doom.math
 @JvmInline
 value class Angle(val bits: UInt) {
     /** The position of this angle in the tables, which split the turn into 8192 parts. */
-    private val fineIndex: Int
+    val fineIndex: Int
         get() = (bits shr FINE_SHIFT).toInt()
 
     val sin: Fixed
@@ -37,6 +37,12 @@ value class Angle(val bits: UInt) {
 
         /** The smallest angle there is. */
         private val STEP = Angle(1u)
+
+        /** The things of a map have their angle in degrees; the game only uses the multiples of 45. */
+        fun ofDegrees(degrees: Int) = Angle(DEG_45.bits * (degrees / 45).toUInt())
+
+        /** The angle, up to 45 degrees, whose tangent is [slope]. */
+        fun ofSlope(slope: Fixed) = Angle(ARC_TANGENT[slope.bits shr 5].toUInt())
 
         /** R_PointToAngle: the direction of the point ([x], [y]) seen from the origin. */
         fun towards(x: Fixed, y: Fixed): Angle {

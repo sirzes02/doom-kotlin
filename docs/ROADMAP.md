@@ -42,7 +42,7 @@ At the end: the title screen in a window.
 At the end: walking through E1M1 in 3D, without collisions.
 
 - [x] `r_defs.h`, `p_setup` → `doom.play` (`Level`, `Bsp`, `LevelBuilder`): `lateinit`, objects that refer to each other, `===`, recursive `sealed` types, `tailrec`
-- [ ] `r_main`, `r_bsp` → `doom.render.View`, `Bsp`: smart casts, `inline` functions without allocations
+- [x] `r_main`, `r_bsp` → `doom.render` (`View`, `Viewport`, `ClosedColumns`, `BspWalker`): smart casts, `inline` functions without allocations, returning from a lambda, `fun interface`
 - [ ] `r_data`, `r_draw` → `doom.render.Textures`, `Draw`: hot loops, bytecode of `for` over ranges
 - [ ] `r_segs`, `r_plane`, `r_sky` → `doom.render.Walls`, `Planes`
 - [ ] `r_things` → `doom.render.Sprites`: `Comparator` builders, sorting

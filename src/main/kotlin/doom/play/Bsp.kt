@@ -27,7 +27,8 @@ class BspNode(
     /** R_PointOnSide: the half that holds the point. */
     fun childAt(pointX: Fixed, pointY: Fixed): BspPart = if (isOnLeft(pointX, pointY)) left else right
 
-    private fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean {
+    /** R_PointOnSide. */
+    fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean {
         if (dx == Fixed.ZERO) return if (pointX <= x) dy > Fixed.ZERO else dy < Fixed.ZERO
         if (dy == Fixed.ZERO) return if (pointY <= y) dx < Fixed.ZERO else dx > Fixed.ZERO
 

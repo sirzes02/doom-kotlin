@@ -24,6 +24,9 @@ value class Fixed(val bits: Int) {
             else -> MAX
         }
 
+    val absoluteValue: Fixed
+        get() = Fixed(abs(bits))
+
     operator fun compareTo(other: Fixed): Int = bits.compareTo(other.bits)
 
     /** The integer part, rounded down: -0.5 gives -1. */
