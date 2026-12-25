@@ -2,9 +2,14 @@ package doom
 
 import doom.app.Arguments
 import doom.app.versionText
+import doom.platform.toImage
+import doom.video.Palette
+import doom.video.Patch
+import doom.video.Screen
 import doom.wad.MapData
 import doom.wad.Wad
 import java.nio.file.NoSuchFileException
+import javax.imageio.ImageIO
 import kotlin.io.path.Path
 
 private const val DEFAULT_IWAD = "wads/doom1.wad"
@@ -24,6 +29,7 @@ fun main(args: Array<String>) {
     }
 
     arguments["-map"]?.let { println(describe(MapData.read(wad, it))) }
+    arguments["-picture"]?.let { savePicture(wad, it) }
 }
 
 /** As in the original, a file that is not there is only reported. */
@@ -44,3 +50,12 @@ private fun describe(map: MapData): String =
       ${map.nodes.size} nodes and ${map.subSectors.size} subsectors
     """
         .trimIndent()
+
+private fun savePicture(wad: Wad, name: String) {
+    val screen = Screen().apply { draw(Patch.read(wad[name])) }
+    var palette = Palette.readAll(wad["PLAYPAL"]).first()
+    val file = Path("build", "${name.lowercase()}.png").toFile()
+
+    ImageIO.write(screen.toImage(palette), "png", file)
+    println("Saved $file")
+}

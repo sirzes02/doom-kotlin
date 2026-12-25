@@ -27,15 +27,15 @@ At the end: a program that lists the contents of `doom1.wad`.
 
 At the end: the title screen saved as an image file.
 
-- [ ] `v_video` → `doom.video.Screen`, `Patch`, `Palette`: `buildList`, scope functions, operators with several indexes, secondary parameters by default
+- [x] `v_video` → `doom.video.Screen`, `Patch`, `Palette`: `buildList`, scope functions, `get` and `set` with two indexes, default arguments
 
 ## Phase 4: window and input — working with Java
 
 At the end: the title screen in a window.
 
-- [ ] `i_video` → `doom.platform.Window`: extending Java classes, SAM conversions, `object` expressions
-- [ ] `i_system`, `i_main` → `doom.platform.SystemClock`, `doom.Main`: interfaces, `fun interface`
-- [ ] `d_event.h` → `doom.app.Event`: `sealed interface`, `data object`, exhaustive `when`
+- [ ] `d_event.h` → `doom.app.Event`, `Key`: `sealed interface`, `data object`, exhaustive `when`, secondary constructors
+- [ ] `i_system` → `doom.app.TicClock`: functions as parameters
+- [ ] `i_video`, `i_main` → `doom.platform.Window`, `doom.Main`: extending Java classes, `object` expressions, SAM conversions, `use`, returning from a lambda
 
 ## Phase 5: the renderer — fast Kotlin
 
