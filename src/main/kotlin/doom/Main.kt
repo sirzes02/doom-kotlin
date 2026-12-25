@@ -1,7 +1,11 @@
 package doom
 
 import doom.app.Arguments
+import doom.app.Event
+import doom.app.Key
+import doom.app.TicClock
 import doom.app.versionText
+import doom.platform.Window
 import doom.platform.toImage
 import doom.video.Palette
 import doom.video.Patch
@@ -23,13 +27,49 @@ fun main(args: Array<String>) {
     val wad = files.map(::openFile).reduce(Wad::plus)
     println("${wad.lumps.size} lumps")
 
-    // Not in the original: shows what the files hold
-    if ("-lumps" in arguments) {
-        for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
+    // Only the last one is in the original: the others show what the files hold
+    val map = arguments["-map"]
+    val picture = arguments["-picture"]
+    when {
+        "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
+        map != null -> println(describe(MapData.read(wad, map)))
+        picture != null -> savePicture(wad, picture)
+        else -> play(wad)
     }
+}
 
-    arguments["-map"]?.let { println(describe(MapData.read(wad, it))) }
-    arguments["-picture"]?.let { savePicture(wad, it) }
+/** D_DoomLoop, which for now only turns the pages of the title with the left and right arrows. */
+private fun play(wad: Wad) {
+    val pages = listOf("TITLEPIC", "CREDIT", "HELP1", "HELP2").mapNotNull { wad.find(it) }.map { Patch.read(it) }
+    val palette = Palette.readAll(wad["PLAYPAL"]).first()
+    val screen = Screen()
+    val clock = TicClock()
+    var page = 0
+
+    Window("DOOM").use { window ->
+        while (true) {
+            val tic = clock.tics()
+
+            for (event in window.events()) {
+                when (event) {
+                    is Event.KeyDown ->
+                        when (event.key) {
+                            Key.ESCAPE -> return
+                            Key.LEFT -> page--
+                            Key.RIGHT -> page++
+                        }
+
+                    is Event.KeyUp -> {}
+                    Event.Quit -> return
+                }
+            }
+
+            screen.draw(pages[page.mod(pages.size)])
+            window.show(screen, palette)
+
+            while (clock.tics() == tic) Thread.sleep(1)
+        }
+    }
 }
 
 /** As in the original, a file that is not there is only reported. */
@@ -53,7 +93,7 @@ private fun describe(map: MapData): String =
 
 private fun savePicture(wad: Wad, name: String) {
     val screen = Screen().apply { draw(Patch.read(wad[name])) }
-    var palette = Palette.readAll(wad["PLAYPAL"]).first()
+    val palette = Palette.readAll(wad["PLAYPAL"]).first()
     val file = Path("build", "${name.lowercase()}.png").toFile()
 
     ImageIO.write(screen.toImage(palette), "png", file)

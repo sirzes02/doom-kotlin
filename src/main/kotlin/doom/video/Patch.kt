@@ -20,7 +20,7 @@ class Patch(val leftOffSet: Int, val topOffset: Int, val height: Int, val column
             val height = data.getShort().toInt()
             val leftOffset = data.getShort().toInt()
             val topOffset = data.getShort().toInt()
-            var columnStarts = List(width) { data.getInt() }
+            val columnStarts = List(width) { data.getInt() }
 
             return Patch(leftOffset, topOffset, height, columnStarts.map { data.position(it).readColumn() })
         }
