@@ -92,6 +92,14 @@ class Line(
     val box = BoundingBox.EMPTY.including(start.x, start.y).including(end.x, end.y)
 
     fun has(flag: LineFlag): Boolean = flags and flag.bit != 0
+
+    /** getNextSector: the one on the other side of the line, if it can be crossed. */
+    fun sectorAcross(sector: Sector): Sector? =
+        when {
+            !has(LineFlag.TWO_SIDED) -> null
+            right.sector === sector -> left?.sector
+            else -> right.sector
+        }
 }
 
 /** The part of one side of a [line] that belongs to one subsector. The renderer draws segs, not lines. */

@@ -3,7 +3,7 @@ package doom.render
 import doom.math.Angle
 import doom.math.toFixed
 import doom.play.buildLevel
-import doom.play.placeThings
+import doom.play.startWorld
 import doom.testsupport.twoRooms
 import doom.testsupport.wadBytes
 import doom.video.Screen
@@ -91,7 +91,7 @@ class RendererTest {
 
     /** Without another height, from the middle of the rooms: so the floor and the ceiling fit in the picture. */
     private fun draw(map: MapData, x: Int, angle: Angle, z: Int = 64) {
-        val level = buildLevel(map).also(::placeThings)
+        val level = startWorld(buildLevel(map)).level
         val view = View(x.toFixed(), 32.toFixed(), z.toFixed(), angle)
         Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT)).draw(level, view, screen)
     }

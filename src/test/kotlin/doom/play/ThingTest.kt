@@ -12,9 +12,8 @@ import org.junit.jupiter.api.Test
 class ThingTest {
     /** The things that stay in each of the two rooms. */
     private fun place(vararg things: MapThing): List<List<Thing>> {
-        val level = buildLevel(twoRooms(things.toList()))
-        placeThings(level)
-        return level.sectors.map { it.things }
+        val world = startWorld(buildLevel(twoRooms(things.toList())))
+        return world.level.sectors.map { it.things }
     }
 
     @Test
@@ -53,5 +52,39 @@ class ThingTest {
             )
 
         assertEquals(emptyList(), things.flatten())
+    }
+
+    private val world = World(buildLevel(twoRooms()))
+    private val room = world.level.sectors.first()
+
+    @Test
+    fun `a thing goes from a state to the next one when its tics are over`() {
+        val monster = world.spawn(ThingType.TROOP, 32.toFixed(), 32.toFixed())
+
+        repeat(9) { world.tick() }
+        assertEquals(State.TROO_STND, monster.state)
+        world.tick()
+        assertEquals(State.TROO_STND2, monster.state)
+        assertEquals(10, monster.tics)
+    }
+
+    @Test
+    fun `a thing without a next state leaves the level`() {
+        val puff = world.spawn(ThingType.PUFF, 32.toFixed(), 32.toFixed(), z = 50.toFixed())
+        assertEquals(listOf(puff), room.things)
+
+        repeat(16) { world.tick() }
+
+        assertEquals(emptyList(), room.things)
+        assertEquals(emptyList(), world.thinkers.toList())
+    }
+
+    @Test
+    fun `a state without tics leads at once to the next one`() {
+        val thing = world.spawn(ThingType.TROOP, 32.toFixed(), 32.toFixed())
+
+        thing.enter(State.CHAIN3)
+
+        assertEquals(State.CHAIN, thing.state)
     }
 }

@@ -10,8 +10,9 @@ import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
+import doom.play.World
 import doom.play.buildLevel
-import doom.play.placeThings
+import doom.play.startWorld
 import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.View
@@ -58,7 +59,7 @@ fun main(args: Array<String>) {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> walk(wad, buildLevel(MapData.read(wad, walk)).also(::placeThings))
+        walk != null -> walk(wad, startWorld(buildLevel(MapData.read(wad, walk))))
         else -> showPages(wad)
     }
 }
@@ -79,11 +80,12 @@ private fun showPages(wad: Wad) {
         draw = { screen -> screen.draw(pages[page.mod(pages.size)]) },
         isOver = { isStarting },
     )
-    if (isStarting) walk(wad, buildLevel(MapData.read(wad, FIRST_MAP)).also(::placeThings))
+    if (isStarting) walk(wad, startWorld(buildLevel(MapData.read(wad, FIRST_MAP))))
 }
 
 /** Moves through a level with the arrows and without collisions, until there is a player to do it. */
-private fun walk(wad: Wad, level: Level) {
+private fun walk(wad: Wad, world: World) {
+    val level = world.level
     val start = level.things.first { it.type == PLAYER_1_START }
     var x = start.x.toFixed()
     var y = start.y.toFixed()
@@ -111,6 +113,7 @@ private fun walk(wad: Wad, level: Level) {
 
             val floor = level.bsp.subSectorAt(x, y).sector.floorHeight
             val view = View(x, y, floor + EYE_HEIGHT.toFixed(), angle)
+            world.tick()
             renderer.draw(level, view, screen)
         },
     )

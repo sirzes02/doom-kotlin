@@ -52,11 +52,11 @@ At the end: walking through E1M1 in 3D, without collisions.
 At the end: the game can be played.
 
 - [x] `info`, `sounds.h` (the names) → `doom.play` (`State`, `ThingType`, `ThingFlag`, `Action`), `doom.sound.Sound`: `enum class` with properties, lambdas that delay a reference, property references, `generateSequence`
-- [ ] `d_think.h`, `p_tick` → `doom.play.Thinkers`: abstract classes, custom iterators
+- [x] `d_think.h`, `p_tick`, `p_lights`, `p_mobj` (the states) → `doom.play` (`Thinkers`, `World`, `Lights`, `Thing`): abstract classes, `open`, `protected`, custom iterators
 - [ ] `p_mobj`, `p_maputl`, `p_map`, `p_sight` → `doom.play`: class delegation, `EnumSet`, higher-order functions
 - [ ] `d_player.h`, `p_user`, `p_pspr`, `r_things` (the weapon), `r_draw` (shadows and colors of the players) → `doom.play`, `doom.render`: property delegates
 - [ ] `p_inter`, `p_enemy` → `doom.play`
-- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
+- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights` (what the lines turn on and off), `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
 
 ## Phase 7: the game around it — building a DSL
 

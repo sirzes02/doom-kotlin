@@ -3,7 +3,7 @@
 package doom.play
 
 /** The tics of a state that has no end. */
-private const val FOREVER = -1
+const val FOREVER = -1
 
 /**
  * A moment of a thing or a weapon: the picture that it shows, for how many [tics], and what it does when it begins.
