@@ -3,6 +3,7 @@
 package doom.render
 
 import doom.video.Patch
+import doom.video.Post
 import doom.wad.Lump
 
 /** The pixels of a column that [Canvas] can reach, whatever the height of the texture. */
@@ -29,6 +30,8 @@ class TexturePart(val x: Int, val y: Int, private val lump: Lump) {
         }
     }
 
+    fun postsAt(column: Int): List<Post> = patch.columns[column - x]
+
     /** The bytes of the lump from the first pixel of a column on, whatever they are. */
     fun rawColumn(column: Int): ByteArray {
         val data = lump.data()
@@ -49,11 +52,25 @@ class Texture(val name: String, val width: Int, val height: Int, private val par
     /** Built the first time it is seen: a level uses only some of the textures. */
     private val columns by lazy { buildColumns() }
 
+    /** The same with its holes, for the walls that have something behind. */
+    private val postColumns by lazy { buildPostColumns() }
+
     /** The largest power of two that fits in the width, minus one. */
     private val widthMask = width.takeHighestOneBit() - 1
 
     /** R_GetColumn: the [COLUMN_SIZE] pixels of a column, from top to bottom. The texture repeats to both sides. */
     fun column(x: Int): ByteArray = columns[x and widthMask]
+
+    fun posts(x: Int): List<Post> = postColumns[x and widthMask]
+
+    /**
+     * Only a column with one patch can have holes. The original takes the others for posts too, and draws nonsense (the
+     * "Medusa effect"). Here they are drawn whole.
+     */
+    private fun buildPostColumns(): List<List<Post>> =
+        List(width) { x ->
+            parts.singleOrNull { it.covers(x) }?.postsAt(x) ?: listOf(Post(top = 0, columns[x].copyOf(height)))
+        }
 
     /**
      * As in the original, a column with one patch is read from the lump, without looking at the height where the patch

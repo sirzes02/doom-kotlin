@@ -25,7 +25,7 @@ class ColorMaps(private val maps: List<ByteArray>) {
     fun forPlane(light: Int, distance: Fixed): ByteArray {
         val level = (light shr 4).coerceIn(0, 15)
         // Without sign, as a floor that is too far does not fit in a Fixed and gives a negative distance
-        val farness = (distance.bits ushr 20).coerceAtMost(1127)
+        val farness = (distance.bits ushr 20).coerceAtMost(127)
         val scale = 160.toFixed() / Fixed((farness + 1) shl 20)
         val map = (15 - level) * 4 - (scale.bits shr 12) / 2
 

@@ -3,6 +3,7 @@
 package doom.render
 
 import doom.play.Level
+import doom.play.Sector
 import doom.video.Screen
 import doom.wad.Wad
 
@@ -10,13 +11,22 @@ import doom.wad.Wad
 class Renderer(wad: Wad, private val viewport: Viewport) {
     private val textures = Textures.read(wad)
     private val flats = Flats(wad)
+    private val sprites = Sprites.read(wad)
     private val colorMaps = ColorMaps.read(wad["COLORMAP"])
 
     fun draw(level: Level, view: View, screen: Screen) {
         val canvas = Canvas(screen, viewport)
         val planes = Planes(viewport.width)
         val walls = Walls(view, viewport, canvas, textures, colorMaps, planes)
-        BspWalker(view, viewport, walls).walk(level.bsp)
+        val spritePainter = SpritePainter(view, viewport, canvas, sprites, colorMaps)
+        val painter =
+            object : WallPainter by walls {
+                override fun enter(sector: Sector) {
+                    walls.enter(sector)
+                    spritePainter.add(sector)
+                }
+            }
+        BspWalker(view, viewport, painter).walk(level.bsp)
 
         val planePainter = PlanePainter(view, viewport, canvas, flats, colorMaps)
         for (plane in planes.all) {
@@ -26,5 +36,7 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
                 planePainter.paint(plane)
             }
         }
+
+        spritePainter.paint(walls)
     }
 }

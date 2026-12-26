@@ -45,7 +45,7 @@ At the end: walking through E1M1 in 3D, without collisions.
 - [x] `r_main`, `r_bsp` → `doom.render` (`View`, `Viewport`, `ClosedColumns`, `BspWalker`): smart casts, `inline` functions without allocations, returning from a lambda, `fun interface`
 - [x] `r_data`, `r_draw` (the walls) → `doom.render` (`Texture`, `Textures`, `ColorMaps`, `Canvas`): `by lazy`, hot loops, bytecode of `for` over ranges
 - [x] `r_segs`, `r_plane`, `r_sky`, `r_draw` (R_DrawSpan) → `doom.render` (`Walls`, `Planes`, `PlanePainter`, `Flats`, `Sky`, `Renderer`): interface functions with a body, inner classes, explicit backing fields, smart casts and mutable properties
-- [ ] `r_things`, `r_segs` (R_RenderMaskedSegRange) → `doom.render.Sprites`: `Comparator` builders, sorting
+- [x] `r_things`, `r_segs` (R_RenderMaskedSegRange) → `doom.render` (`Sprites`, `SpritePainter`, `DrawnWall`), `doom.play` (`Thing`, `Looks`): class delegation, sorting, `Comparable`, `groupBy`
 
 ## Phase 6: the simulation — designing with types
 
@@ -54,7 +54,7 @@ At the end: the game can be played.
 - [ ] `info` → `doom.play.Info`: `enum class` with properties, function references
 - [ ] `d_think.h`, `p_tick` → `doom.play.Thinkers`: abstract classes, custom iterators
 - [ ] `p_mobj`, `p_maputl`, `p_map`, `p_sight` → `doom.play`: class delegation, `EnumSet`, higher-order functions
-- [ ] `d_player.h`, `p_user`, `p_pspr` → `doom.play`: property delegates
+- [ ] `d_player.h`, `p_user`, `p_pspr`, `r_things` (the weapon), `r_draw` (shadows and colors of the players) → `doom.play`, `doom.render`: property delegates
 - [ ] `p_inter`, `p_enemy` → `doom.play`
 - [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
 

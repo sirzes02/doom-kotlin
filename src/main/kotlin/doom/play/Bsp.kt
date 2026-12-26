@@ -28,19 +28,10 @@ class BspNode(
     fun childAt(pointX: Fixed, pointY: Fixed): BspPart = if (isOnLeft(pointX, pointY)) left else right
 
     /** R_PointOnSide. */
-    fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean {
-        if (dx == Fixed.ZERO) return if (pointX <= x) dy > Fixed.ZERO else dy < Fixed.ZERO
-        if (dy == Fixed.ZERO) return if (pointY <= y) dx < Fixed.ZERO else dx > Fixed.ZERO
-
-        val toX = pointX - x
-        val toY = pointY - y
-
-        if ((dx.bits xor dy.bits xor toX.bits xor toY.bits) < 0) return (dy.bits xor toX.bits) < 0
-
-        // The direction loses its fraction, so the products fit
-        return toY * Fixed(dx.toInt()) >= Fixed(dy.toInt()) * toX
-    }
+    fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean = isOnLeft(pointX, pointY, x, y, dx, dy)
 }
+
+/** If a point is to the left of the line that goes through ([x], [y]) in the direction ([dx], [dy]). */
 
 /** R_PointInSubsector: goes down the cuts until the piece that holds the point. */
 tailrec fun BspPart.subSectorAt(x: Fixed, y: Fixed): SubSector =
@@ -48,3 +39,16 @@ tailrec fun BspPart.subSectorAt(x: Fixed, y: Fixed): SubSector =
         is SubSector -> this
         is BspNode -> childAt(x, y).subSectorAt(x, y)
     }
+
+internal fun isOnLeft(pointX: Fixed, pointY: Fixed, x: Fixed, y: Fixed, dx: Fixed, dy: Fixed): Boolean {
+    if (dx == Fixed.ZERO) return if (pointX <= x) dy > Fixed.ZERO else dy < Fixed.ZERO
+    if (dy == Fixed.ZERO) return if (pointY <= y) dx < Fixed.ZERO else dx > Fixed.ZERO
+
+    val toX = pointX - x
+    val toY = pointY - y
+
+    if ((dx.bits xor dy.bits xor toX.bits xor toY.bits) < 0) return (dy.bits xor toX.bits) < 0
+
+    // The direction loses its fraction, so the products fit
+    return toY * Fixed(dx.toInt()) >= Fixed(dy.toInt()) * toX
+}

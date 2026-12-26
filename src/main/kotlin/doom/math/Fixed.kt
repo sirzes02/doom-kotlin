@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 /** A 16.16 fixed-point number: the high 16 bits of [bits] are the integer part, the low 16 the fraction. */
 @JvmInline
-value class Fixed(val bits: Int) {
+value class Fixed(val bits: Int) : Comparable<Fixed> {
     operator fun plus(other: Fixed) = Fixed(bits + other.bits)
 
     operator fun minus(other: Fixed) = Fixed(bits - other.bits)
@@ -27,7 +27,7 @@ value class Fixed(val bits: Int) {
     val absoluteValue: Fixed
         get() = Fixed(abs(bits))
 
-    operator fun compareTo(other: Fixed): Int = bits.compareTo(other.bits)
+    override operator fun compareTo(other: Fixed): Int = bits.compareTo(other.bits)
 
     /** The integer part, rounded down: -0.5 gives -1. */
     fun toInt(): Int = bits shr FRACTION_BITS

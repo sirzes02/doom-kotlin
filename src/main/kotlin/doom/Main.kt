@@ -11,6 +11,7 @@ import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
 import doom.play.buildLevel
+import doom.play.placeThings
 import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.View
@@ -54,7 +55,7 @@ fun main(args: Array<String>) {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> walk(wad, buildLevel(MapData.read(wad, walk)))
+        walk != null -> walk(wad, buildLevel(MapData.read(wad, walk)).also(::placeThings))
         else -> showPages(wad)
     }
 }

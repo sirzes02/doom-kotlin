@@ -5,8 +5,13 @@ package doom.video
 import doom.wad.Lump
 import java.nio.ByteBuffer
 
-/** A run of pixels going down, [top] rows below the top of its picture. */
-class Post(val top: Int, val pixels: ByteArray)
+/**
+ * A run of pixels going down, [top] rows below the top of its picture.
+ *
+ * [source] has the [pixels] and what comes after them in the lump: the loops that stretch a picture can go a bit too
+ * far, and they always read from 128 bytes.
+ */
+class Post(val top: Int, val pixels: ByteArray, val source: ByteArray = pixels.copyOf(SOURCE_SIZE))
 
 /** A picture stored by columns. What no post covers is transparent. */
 class Patch(val leftOffSet: Int, val topOffset: Int, val height: Int, val columns: List<List<Post>>) {
@@ -28,6 +33,7 @@ class Patch(val leftOffSet: Int, val topOffset: Int, val height: Int, val column
 }
 
 private const val END_OF_COLUMN = 0xff
+private const val SOURCE_SIZE = 128
 
 private fun ByteBuffer.readColumn(): List<Post> = buildList {
     while (true) {
@@ -38,7 +44,9 @@ private fun ByteBuffer.readColumn(): List<Post> = buildList {
         val lenght = unsignedByte()
         // One byte that is not drawn before the pixels, and another after them
         get()
-        add(Post(top, ByteArray(lenght).also { get(it) }))
+        val source = ByteArray(SOURCE_SIZE)
+        get(position(), source, 0, minOf(SOURCE_SIZE, remaining()))
+        add(Post(top, ByteArray(lenght).also { get(it) }, source))
         get()
     }
 }

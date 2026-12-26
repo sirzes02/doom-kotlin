@@ -9,11 +9,16 @@ import doom.wad.MapSector
 import doom.wad.MapSeg
 import doom.wad.MapSide
 import doom.wad.MapSubSector
+import doom.wad.MapThing
 import doom.wad.MapVertex
 import java.nio.ByteBuffer
 
-/** Two square rooms, side by side, with a line between them that can be crossed. */
-fun twoRooms(): MapData {
+/**
+ * Two square rooms, side by side, with a line between them that can be crossed.
+ *
+ * [grating] is the texture that hangs over that line: a dash for none.
+ */
+fun twoRooms(things: List<MapThing> = emptyList(), grating: String = "-"): MapData {
     val box = MapBox(top = 64, bottom = 0, left = 0, right = 128)
     val empty = Lump("EMPTY", ByteBuffer.allocate(0))
 
@@ -25,18 +30,18 @@ fun twoRooms(): MapData {
 
     return MapData(
         name = "TEST",
-        things = emptyList(),
+        things = things,
         lines =
             listOf(
                 wall(0, 1, side = 0),
                 wall(1, 2, side = 0),
                 wall(3, 0, side = 0),
-                MapLine(start = 2, end = 3, flags = 4, special = 0, tag = 0, right = 0, left = 1),
+                MapLine(start = 2, end = 3, flags = 4, special = 0, tag = 0, right = 2, left = 3),
                 wall(2, 5, side = 1),
                 wall(5, 4, side = 1),
                 wall(4, 3, side = 1),
             ),
-        sides = List(2) { sector -> MapSide(0, 0, "-", "-", middleTexture = "BRICK", sector) },
+        sides = List(4) { MapSide(0, 0, "-", "-", middleTexture = if (it < 2) "BRICK" else grating, sector = it % 2) },
         vertexes =
             listOf(0 to 0, 0 to 64, 64 to 64, 64 to 0, 128 to 0, 128 to 64).map { [x, y] -> MapVertex(x, y) },
         segs =

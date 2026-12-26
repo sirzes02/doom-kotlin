@@ -3,9 +3,12 @@ package doom.render
 import doom.math.Angle
 import doom.math.toFixed
 import doom.play.buildLevel
+import doom.play.placeThings
 import doom.testsupport.twoRooms
 import doom.testsupport.wadBytes
 import doom.video.Screen
+import doom.wad.MapData
+import doom.wad.MapThing
 import doom.wad.Wad
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,6 +20,8 @@ import org.junit.jupiter.api.Test
 private const val WALL = 1
 private const val FLOOR = 2
 private const val CEILING = 3
+private const val MONSTER = 4
+private const val GRATING = 5
 
 @Tag("render")
 class RendererTest {
@@ -25,25 +30,51 @@ class RendererTest {
 
     private fun flat(color: Int) = ByteArray(64 * 64) { color.toByte() }
 
+    /** A patch with one column of 128 pixels, whole or with a hole in the middle. */
+    private fun patch(color: Int, hasHole: Boolean = false) =
+        bytes(150) {
+            putShort(1).putShort(128).putInt(0).putInt(12)
+            for ([top, size] in if (hasHole) listOf(0 to 32, 87 to 41) else listOf(0 to 128)) {
+                put(top.toByte()).put(size.toByte()).put(0)
+                repeat(size) { put(color.toByte()) }
+                put(0)
+            }
+            put(-1)
+        }
+
+    /** A sprite of 16 x 64 pixels with its origin in the middle of its feet. */
+    private fun sprite() =
+        bytes(141) {
+            for (value in listOf(16, 64, 8, 64)) putShort(value.toShort())
+            repeat(16) { putInt(72) }
+            put(0).put(64).put(0)
+            repeat(64) { put(MONSTER.toByte()) }
+            put(0).put(-1)
+        }
+
+    /** A texture with a single patch, as it is in TEXTURE1. */
+    private fun ByteBuffer.putTexture(name: String, patch: Int) {
+        put(name.toByteArray().copyOf(12))
+        putShort(1).putShort(128).putInt(0).putShort(1)
+        putInt(0).putShort(patch.toShort()).putInt(0)
+    }
+
     /** Pictures of one color, and light that changes nothing. */
     private val wad =
         Wad.parse(
             wadBytes(
-                // One column, 128 pixels high
-                "PATCH" to
-                    bytes(145) {
-                        putShort(1).putShort(128).putInt(0).putInt(12)
-                        put(0).put(128.toByte()).put(0)
-                        repeat(128) { put(WALL.toByte()) }
-                        put(0).put(-1)
-                    },
-                "PNAMES" to bytes(12) { putInt(1).put("PATCH".toByteArray()) },
+                "PATCH1" to patch(WALL),
+                "PATCH2" to patch(GRATING, hasHole = true),
+                "PNAMES" to bytes(20) { putInt(2).put("PATCH1".toByteArray().copyOf(8)).put("PATCH2".toByteArray()) },
                 "TEXTURE1" to
-                    bytes(40) {
-                        putInt(1).putInt(8)
-                        put("BRICK".toByteArray().copyOf(12))
-                        putShort(1).putShort(128).putInt(0).putShort(1)
+                    bytes(76) {
+                        putInt(2).putInt(12).putInt(44)
+                        putTexture("BRICK", patch = 0)
+                        putTexture("GRATE", patch = 1)
                     },
+                "S_START" to ByteArray(0),
+                "TROOA0" to sprite(),
+                "S_END" to ByteArray(0),
                 "FLOOR" to flat(FLOOR),
                 "CEILING" to flat(CEILING),
                 "COLORMAP" to ByteArray(34 * 256) { it.toByte() },
@@ -58,23 +89,52 @@ class RendererTest {
             if (seen.lastOrNull() == color) seen else seen + color
         }
 
-    /** From the middle of the height of the rooms, so that the floor and the ceiling fit in the picture. */
-    private fun draw(x: Int, angle: Angle) {
-        val view = View(x.toFixed(), 32.toFixed(), 64.toFixed(), angle)
-        Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT)).draw(buildLevel(twoRooms()), view, screen)
+    /** Without another height, from the middle of the rooms: so the floor and the ceiling fit in the picture. */
+    private fun draw(map: MapData, x: Int, angle: Angle, z: Int = 64) {
+        val level = buildLevel(map).also(::placeThings)
+        val view = View(x.toFixed(), 32.toFixed(), z.toFixed(), angle)
+        Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT)).draw(level, view, screen)
     }
+
+    private fun monsterAt(x: Int) = listOf(MapThing(x, y = 32, angle = 0, type = 3001, options = 7))
 
     @Test
     fun `a wall goes from the floor to the ceiling`() {
-        draw(x = 112, Angle.DEG_180)
+        draw(twoRooms(), x = 112, Angle.DEG_180)
 
         assertEquals(listOf(CEILING, WALL, FLOOR), colorsAt(160))
     }
 
     @Test
     fun `where a step has no texture the floor behind it is seen`() {
-        draw(x = 16, Angle.ZERO)
+        draw(twoRooms(), x = 16, Angle.ZERO)
 
         assertEquals(listOf(CEILING, WALL, FLOOR), colorsAt(160))
+    }
+
+    @Test
+    fun `a thing is drawn over the wall behind it`() {
+        draw(twoRooms(monsterAt(x = 4)), x = 112, Angle.DEG_180)
+
+        assertEquals(listOf(CEILING, WALL, MONSTER, FLOOR), colorsAt(160))
+    }
+
+    @Test
+    fun `a step hides the feet of a thing`() {
+        draw(twoRooms(monsterAt(x = 48)), x = 112, Angle.DEG_180, z = 24)
+
+        // Without the step they would be seen at the row 159
+        assertEquals(153, (0..<Screen.HEIGHT).last { screen[160, it] == MONSTER })
+    }
+
+    @Test
+    fun `a grating covers what is behind it and not what is in front`() {
+        draw(twoRooms(monsterAt(x = 80), grating = "GRATE"), x = 16, Angle.ZERO)
+        val behind = colorsAt(160)
+        draw(twoRooms(monsterAt(x = 56), grating = "GRATE"), x = 16, Angle.ZERO)
+        val inFront = colorsAt(160)
+
+        assertEquals(listOf(CEILING, WALL, MONSTER, GRATING), behind)
+        assertEquals(listOf(CEILING, WALL, MONSTER), inFront)
     }
 }

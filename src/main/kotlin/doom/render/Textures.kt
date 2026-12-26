@@ -43,7 +43,7 @@ private fun readTextures(lump: Lump, patches: List<Lump?>): List<Texture> {
                 val x = data.getShort().toInt()
                 val y = data.getShort().toInt()
                 val patch = patches[data.getShort().toInt()] ?: throw WadException("missing patch in texture $name")
-                data.getInt() // stepdir and colormap, not
+                data.getInt() // stepdir and colormap, not used
 
                 TexturePart(x, y, patch)
             }

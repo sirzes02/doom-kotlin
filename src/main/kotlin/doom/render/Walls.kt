@@ -1,4 +1,5 @@
-// Ported from linuxdoom-1.10/r_segs.c (R_StoreWallRange, R_RenderSegLoop) and r_bsp.c (R_Subsector)
+// Ported from linuxdoom-1.10/r_segs.c (R_StoreWallRange, R_RenderSegLoop, R_RenderMaskedSegRange)
+// and r_bsp.c (R_Subsector)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render
 
@@ -10,7 +11,7 @@ import doom.play.Sector
 import doom.play.Seg
 
 /** Draws the walls of one picture, and leaves in [planes] what is seen of the floors and ceilings. */
-class Walls(
+internal class Walls(
     private val view: View,
     private val viewport: Viewport,
     private val canvas: Canvas,
@@ -25,6 +26,10 @@ class Walls(
     /** Those of the current subsector. They are null when they are seen from behind. */
     private var ceiling: Plane? = null
     private var floor: Plane? = null
+
+    /** The walls that can hide a sprite, from near to far. */
+    val drawn: List<DrawnWall>
+        field = mutableListOf()
 
     override fun enter(sector: Sector) {
         val seesFloor = sector.floorHeight < view.z
@@ -75,8 +80,10 @@ class Walls(
         if (ceiling != null) this.ceiling = ceiling
         if (floor != null) this.floor = floor
 
-        var scale = surface.scaleAt(first)
-        val scaleStep = if (last > first) Fixed((surface.scaleAt(last) - scale).bits / (last - first)) else Fixed.ZERO
+        val firstScale = surface.scaleAt(first)
+        val lastScale = surface.scaleAt(last)
+        val scaleStep = if (last > first) Fixed((lastScale - firstScale).bits / (last - first)) else Fixed.ZERO
+        var scale = firstScale
         val topEdge = Edge(frontTop, scale, scaleStep)
         val bottomEdge = Edge(frontBottom, scale, scaleStep)
         val upperEdge = Edge(backTop, scale, scaleStep)
@@ -119,13 +126,83 @@ class Walls(
             upperEdge.advance()
             lowerEdge.advance()
         }
+
+        val masked = if (back == null) null else maskedTexture(surface, seg, back, width = last - first + 1)
+        val topLimit = topLimit(front, back, masked != null)
+        val bottomLimit = bottomLimit(front, back, masked != null)
+        if (topLimit == Fixed.MAX && bottomLimit == Fixed.MIN) return
+
+        val topClip = ceilingClip.copyOfRange(first, last + 1)
+        val bottomClip = floorClip.copyOfRange(first, last + 1)
+        // A closed door hides everything, although its texture does not cover all the rows
+        if (back != null && back.floorHeight >= front.ceilingHeight) topClip.fill(viewport.height)
+        if (back != null && back.ceilingHeight <= front.floorHeight) bottomClip.fill(-1)
+
+        drawn +=
+            DrawnWall(
+                seg,
+                first..last,
+                firstScale,
+                scaleStep,
+                lastScale,
+                topLimit,
+                bottomLimit,
+                topClip,
+                bottomClip,
+                masked,
+            )
+    }
+
+    /** The height from which the wall hides the sprites: [Fixed.MIN] if it hides all, and [Fixed.MAX] if none. */
+    private fun topLimit(front: Sector, back: Sector?, isMasked: Boolean): Fixed =
+        when {
+            back == null || back.floorHeight >= front.ceilingHeight -> Fixed.MIN
+            front.ceilingHeight < back.ceilingHeight -> front.ceilingHeight
+            back.ceilingHeight < view.z || isMasked -> Fixed.MIN
+            else -> Fixed.MAX
+        }
+
+    /** The same below: [Fixed.MAX] if it hides all the sprites, and [Fixed.MIN] if none. */
+    private fun bottomLimit(front: Sector, back: Sector?, isMasked: Boolean): Fixed =
+        when {
+            back == null || back.ceilingHeight <= front.floorHeight -> Fixed.MAX
+            front.floorHeight > back.floorHeight -> front.floorHeight
+            back.floorHeight > view.z || isMasked -> Fixed.MAX
+            else -> Fixed.MIN
+        }
+
+    private fun maskedTexture(surface: Surface, seg: Seg, back: Sector, width: Int): MaskedTexture? {
+        val front = seg.frontSector
+        val placed =
+            surface.texture(seg.side.middleTexture) { height ->
+                if (seg.line.has(LineFlag.DONT_PEG_BOTTOM)) {
+                    maxOf(front.floorHeight, back.floorHeight) + height - view.z
+                } else {
+                    minOf(front.ceilingHeight, back.ceilingHeight) - view.z
+                }
+            }
+        return placed?.let { MaskedTexture(surface, it, width) }
+    }
+
+    /** R_RenderMaskedSegRange: draws the texture with holes of [wall], if it has one, in the columns that are left. */
+    fun drawMasked(wall: DrawnWall, columns: IntRange) {
+        val masked = wall.masked ?: return
+
+        for (x in columns) {
+            val index = x - wall.columns.first
+            if (masked.isDrawn[index]) continue
+            masked.isDrawn[index] = true
+
+            val scale = Fixed(wall.firstScale.bits + index * wall.scaleStep.bits)
+            masked.surface.drawPosts(masked.placed, x, scale, wall.ceilingClipAt(x), wall.floorClipAt(x))
+        }
     }
 
     /** A texture, and the point of it that falls at the height of the eyes. */
-    private class PlacedTexture(val texture: Texture, val middle: Fixed)
+    class PlacedTexture(val texture: Texture, val middle: Fixed)
 
     /** The plane where a wall is: what does not change from its floor to its ceiling. */
-    private inner class Surface(private val seg: Seg) {
+    inner class Surface(private val seg: Seg) {
         private val normal = seg.angle + Angle.DEG_90
         private val distance: Fixed
         private val offset: Fixed
@@ -164,18 +241,24 @@ class Walls(
 
         fun draw(placed: PlacedTexture, x: Int, top: Int, bottom: Int, scale: Fixed) {
             if (top > bottom) return
-            val fromNormal = view.angle + viewport.angleAt(x) - normal
-
-            canvas.drawColumn(
-                x,
-                top,
-                bottom,
-                source = placed.texture.column((offset - fromNormal.tan * distance).toInt()),
-                colors = colorMaps.forWall(light, scale, viewport.width),
-                middle = placed.middle,
-                step = Fixed((UInt.MAX_VALUE / scale.bits.toUInt()).toInt()),
-            )
+            val source = placed.texture.column(textureColumn(x))
+            canvas.drawColumn(x, top, bottom, source, colorsAt(scale), placed.middle, stepAt(scale))
         }
+
+        fun drawPosts(placed: PlacedTexture, x: Int, scale: Fixed, ceilingClip: Int, floorClip: Int) {
+            val posts = placed.texture.posts(textureColumn(x))
+            canvas.drawPosts(x, posts, colorsAt(scale), placed.middle, scale, stepAt(scale), ceilingClip, floorClip)
+        }
+
+        private fun textureColumn(x: Int): Int {
+            val fromNormal = view.angle + viewport.angleAt(x) - normal
+            return (offset - fromNormal.tan * distance).toInt()
+        }
+
+        private fun colorsAt(scale: Fixed): ByteArray = colorMaps.forWall(light, scale, viewport.width)
+
+        /** What the texture advances in each row: 1 / [scale]. */
+        private fun stepAt(scale: Fixed) = Fixed((UInt.MAX_VALUE / scale.bits.toUInt()).toInt())
     }
 
     /**

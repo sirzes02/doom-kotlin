@@ -30,6 +30,9 @@ class Sector(
 ) {
     /** The lines around it. They need the sectors to exist first, so [buildLevel] sets this at the end. */
     lateinit var lines: List<Line>
+
+    /** What stands in it now. */
+    val things = mutableListOf<Thing>()
 }
 
 /** What a line shows to the [sector] in front of it. A texture is null where nothing is drawn. */
@@ -103,4 +106,8 @@ class Seg(
 ) {
     val frontSector: Sector
         get() = side.sector
+
+    /** R_PointOnSegSide: if the point is on the side that the seg does not show. */
+    fun isBehind(pointX: Fixed, pointY: Fixed): Boolean =
+        isOnLeft(pointX, pointY, start.x, start.y, end.x - start.x, end.y - start.y)
 }
