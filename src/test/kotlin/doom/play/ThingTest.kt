@@ -23,9 +23,24 @@ class ThingTest {
         val thing = second.single()
 
         assertEquals(emptyList(), first)
-        assertEquals(Look("TROOA"), thing.look)
+        assertEquals(ThingType.TROOP, thing.type)
+        assertEquals(State.TROO_STND, thing.state)
         assertEquals(8.toFixed(), thing.z)
         assertEquals(Angle.DEG_90, thing.angle)
+    }
+
+    @Test
+    fun `some things hang from the ceiling`() {
+        val [first, _] = place(MapThing(x = 32, y = 32, angle = 0, type = 50, options = 7))
+
+        assertEquals((128 - 84).toFixed(), first.single().z)
+    }
+
+    @Test
+    fun `the place where a teleporter leads is not seen`() {
+        val things = place(MapThing(x = 32, y = 32, angle = 0, type = 14, options = 7))
+
+        assertEquals(emptyList(), things.flatten())
     }
 
     @Test

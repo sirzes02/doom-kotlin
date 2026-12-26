@@ -50,7 +50,7 @@ internal class SpritePainter(
         val side = dx * view.angle.sin - dy * view.angle.cos
         if (side.absoluteValue.bits > depth.bits shl 2) return null
 
-        val spriteView = sprites[thing.look.name].seenFrom(view.angleTo(thing.x, thing.y), thing.angle)
+        val spriteView = sprites[thing.state.frame].seenFrom(view.angleTo(thing.x, thing.y), thing.angle)
         val patch = spriteView.patch
         val scale = viewport.centerX.toFixed() / depth
         val start = side - patch.leftOffSet.toFixed()
@@ -64,7 +64,7 @@ internal class SpritePainter(
             left,
             columns = maxOf(left, 0)..minOf(right, viewport.width - 1),
             scale,
-            colors = if (thing.look.isBright) colorMaps.brightest else colorMaps.forWall(light, scale, viewport.width),
+            colors = if (thing.state.isBright) colorMaps.brightest else colorMaps.forWall(light, scale, viewport.width),
         )
     }
 
