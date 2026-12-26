@@ -43,8 +43,8 @@ At the end: walking through E1M1 in 3D, without collisions.
 
 - [x] `r_defs.h`, `p_setup` → `doom.play` (`Level`, `Bsp`, `LevelBuilder`): `lateinit`, objects that refer to each other, `===`, recursive `sealed` types, `tailrec`
 - [x] `r_main`, `r_bsp` → `doom.render` (`View`, `Viewport`, `ClosedColumns`, `BspWalker`): smart casts, `inline` functions without allocations, returning from a lambda, `fun interface`
-- [ ] `r_data`, `r_draw` → `doom.render.Textures`, `Draw`: hot loops, bytecode of `for` over ranges
-- [ ] `r_segs`, `r_plane`, `r_sky` → `doom.render.Walls`, `Planes`
+- [x] `r_data`, `r_draw` (the walls) → `doom.render` (`Texture`, `Textures`, `ColorMaps`, `Canvas`): `by lazy`, hot loops, bytecode of `for` over ranges
+- [ ] `r_segs`, `r_plane`, `r_sky`, `r_draw` (R_DrawSpan) → `doom.render.Walls`, `Planes`
 - [ ] `r_things` → `doom.render.Sprites`: `Comparator` builders, sorting
 
 ## Phase 6: the simulation — designing with types

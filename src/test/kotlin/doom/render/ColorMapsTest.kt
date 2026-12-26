@@ -1,0 +1,34 @@
+package doom.render
+
+import doom.math.Fixed
+import doom.wad.Lump
+import java.nio.ByteBuffer
+import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+
+@Tag("render")
+class ColorMapsTest {
+    /** 34 tables, each one filled with its number. */
+    private val lump = Lump("COLORMAP", ByteBuffer.wrap(ByteArray(34 * 256) { (it / 256).toByte() }))
+    private val colorMaps = ColorMaps.read(lump)
+
+    private fun mapFor(light: Int, scale: Fixed): Int = colorMaps.forWall(light, scale, viewWidth = 320)[0].toInt()
+
+    @Test
+    fun `less light is darker`() {
+        assertEquals(listOf(0, 20, 31), listOf(255, 160, 0).map { mapFor(it, Fixed.ZERO) })
+    }
+
+    @Test
+    fun `nearer is lighter`() {
+        assertEquals(12, mapFor(light = 160, Fixed.ONE))
+        assertEquals(0, mapFor(light = 160, Fixed.MAX))
+    }
+
+    @Test
+    fun `the contrast of the walls does not go out of the tables`() {
+        assertEquals(0, mapFor(light = 255 + 16, Fixed.ZERO))
+        assertEquals(31, mapFor(light = 0 - 16, Fixed.ZERO))
+    }
+}

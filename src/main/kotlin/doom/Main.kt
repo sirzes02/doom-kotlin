@@ -13,7 +13,9 @@ import doom.play.Level
 import doom.play.buildLevel
 import doom.play.subSectorAt
 import doom.render.BspWalker
+import doom.render.ColorMaps
 import doom.render.SolidWalls
+import doom.render.Textures
 import doom.render.View
 import doom.render.Viewport
 import doom.video.Palette
@@ -83,6 +85,8 @@ private fun walk(wad: Wad, level: Level) {
     var angle = Angle.ofDegrees(start.angle)
 
     val viewport = Viewport(Screen.WIDTH, Screen.HEIGHT)
+    val textures = Textures.read(wad)
+    val colorMaps = ColorMaps.read(wad["COLORMAP"])
     val held = mutableSetOf<Key>()
 
     everyTic(
@@ -104,7 +108,7 @@ private fun walk(wad: Wad, level: Level) {
 
             val floor = level.bsp.subSectorAt(x, y).sector.floorHeight
             val view = View(x, y, floor + EYE_HEIGHT.toFixed(), angle)
-            BspWalker(view, viewport, SolidWalls(screen, view, viewport)).walk(level.bsp)
+            BspWalker(view, viewport, SolidWalls(screen, view, viewport, textures, colorMaps)).walk(level.bsp)
         },
     )
 }
