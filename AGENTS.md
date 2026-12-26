@@ -3,7 +3,11 @@
 ## How we work
 
 - The goal is to learn **Kotlin**. DOOM was already studied in the C++ and Java ports (`../doom c++`, `../doom java`): do not explain how the game works again unless asked; one line of context per file is enough.
-- The developer types the code. Give code and commands in the chat and explain them; do not write or edit files under `src/` unless explicitly asked.
+- The developer learns by typing the code by hand, following the one in the chat. Before each lesson the agent prepares the files:
+  - New files under `src/main`: the header, the `package`, all the comments and KDoc, and under each one the empty structure it belongs to (`class`, `object`, `fun`), without parameters, properties, imports or logic. A function that has to return something gets `TODO()`. `src/main` has to compile like that.
+  - Files that already exist: only the new comments, in their place. The chat says where each change goes (in which class or function, after or instead of what) and shows only that change, never the whole file.
+  - Tests: written whole by the agent, helpers in `testsupport` included. The developer only runs them. They do not compile until the code of the lesson is typed.
+- The chat shows the new files whole, with their comments.
 - Explain in Spanish. Code, comments, docs and commits are in English.
 - One lesson per file or small group of files, in the order of `docs/ROADMAP.md`. A lesson: the Kotlin features it introduces, the code, why it is written that way (a short comparison with how Java or C++ would say it is welcome, as an explanation, not as a source), what it compiles to when that matters, and its tests. It ends with the commands to test and run; no questions or exercises.
 - Introduce each feature when a file needs it, and say when plain code is better than the clever feature.
