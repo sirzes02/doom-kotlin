@@ -20,7 +20,7 @@ fun twoRooms(): MapData {
     fun wall(start: Int, end: Int, side: Int) =
         MapLine(start, end, flags = 1, special = 0, tag = 0, side, left = null)
 
-    fun seg(start: Int, end: Int, line: Int, side: Int = 0, angle: Int = 0) =
+    fun seg(start: Int, end: Int, angle: Int, line: Int, side: Int = 0) =
         MapSeg(start, end, angle, line, side, offset = 0)
 
     return MapData(
@@ -41,14 +41,14 @@ fun twoRooms(): MapData {
             listOf(0 to 0, 0 to 64, 64 to 64, 64 to 0, 128 to 0, 128 to 64).map { [x, y] -> MapVertex(x, y) },
         segs =
             listOf(
-                seg(0, 1, line = 0),
-                seg(1, 2, line = 1),
-                seg(2, 3, line = 3),
-                seg(3, 0, line = 2),
-                seg(2, 5, line = 4),
-                seg(5, 4, line = 5),
-                seg(4, 3, line = 6),
-                seg(3, 2, line = 3, side = 1, angle = 0x4000),
+                seg(0, 1, angle = 0x4000, line = 0),
+                seg(1, 2, angle = 0, line = 1),
+                seg(2, 3, angle = 0xc000, line = 3),
+                seg(3, 0, angle = 0x8000, line = 2),
+                seg(2, 5, angle = 0, line = 4),
+                seg(5, 4, angle = 0xc000, line = 5),
+                seg(4, 3, angle = 0x8000, line = 6),
+                seg(3, 2, angle = 0x4000, line = 3, side = 1),
             ),
         subSectors = listOf(MapSubSector(segCount = 4, firstSeg = 0), MapSubSector(segCount = 4, firstSeg = 4)),
         nodes = listOf(MapNode(64, 64, dx = 0, dy = -64, box, box, rightChild = 0x8000, leftChild = 0x8001)),

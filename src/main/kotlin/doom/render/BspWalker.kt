@@ -14,6 +14,9 @@ import doom.play.SubSector
 fun interface WallPainter {
     /** R_StoreWallRange: [seg] is seen from the column [first] to [last]. */
     fun paint(seg: Seg, first: Int, last: Int)
+
+    /** R_Subsector: the walls that come next are around a piece of [sector]. */
+    fun enter(sector: Sector) {}
 }
 
 /** Finds what is seen in one picture: a new picture needs a new walker. */
@@ -23,7 +26,11 @@ class BspWalker(private val view: View, private val viewport: Viewport, private 
     /** Goes first to the half where the view is: what is there hides the other half, and never the other way round. */
     fun walk(part: BspPart) {
         when (part) {
-            is SubSector -> for (seg in part.segs) add(seg, part.sector)
+            is SubSector -> {
+                painter.enter(part.sector)
+                for (seg in part.segs) add(seg, part.sector)
+            }
+
             is BspNode -> {
                 val onLeft = part.isOnLeft(view.x, view.y)
                 walk(if (onLeft) part.left else part.right)

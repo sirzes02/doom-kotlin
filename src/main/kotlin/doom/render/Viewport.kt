@@ -47,14 +47,29 @@ class Viewport(val width: Int, val height: Int) {
 
     fun angleAt(column: Int): Angle = Angle(angles[column].toUInt())
 
+    /** yslope: how far a floor is when it is seen in that row, for each unit that it is below the eyes. */
+    private val distances =
+        IntArray(height) { row ->
+            val fromCenter = ((row - centerY).toFixed() + HALF).absoluteValue
+            (centerX.toFixed() / fromCenter).bits
+        }
+
+    /** distscale: how much longer is the way to something seen in that column than if it were in the center. */
+    private val stretches = IntArray(width) { (Fixed.ONE / angleAt(it).cos.absoluteValue).bits }
+
+    fun distanceOf(row: Int): Fixed = Fixed(distances[row])
+
+    fun stretchOf(column: Int): Fixed = Fixed(stretches[column])
+
     /**
      * R_ScaleFromGlobalAngle: how many pixels a unit of the map takes, on a wall at a [distance].
      *
      * The direction is given twice: [fromCenter] of the view, and [fromNormal], the shortest way to the wall.
      */
     fun scaleOf(fromCenter: Angle, fromNormal: Angle, distance: Fixed): Fixed {
-        val numerator = centerX.toFixed() * fromNormal.cos
-        val denominator = distance * fromCenter.cos
+        // Not cos, which reads the end of the table: a few numbers there differ in one from those of the beginning
+        val numerator = centerX.toFixed() * (fromNormal + Angle.DEG_90).sin
+        val denominator = distance * (fromCenter + Angle.DEG_90).sin
 
         if (denominator.bits <= numerator.toInt()) return MAX_SCALE
 
@@ -71,6 +86,7 @@ class Viewport(val width: Int, val height: Int) {
         /** Half of the 8192 parts in which the tables split a turn. */
         const val HALF_TURN = 4096
 
+        val HALF = Fixed(Fixed.ONE.bits / 2)
         val MAX_SCALE = 64.toFixed()
         val MIN_SCALE = Fixed(256)
 

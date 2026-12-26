@@ -24,4 +24,33 @@ class Canvas(private val screen: Screen, private val viewport: Viewport) {
             point += step
         }
     }
+
+    /**
+     * R_DrawSpan: draws the columns from [first] to [last] of a row, with a flat of 64 x 64.
+     *
+     * ([x], [y]) is the point of [source] for the first column, and ([stepX], [stepY]) what it advances in each one.
+     */
+    fun drawSpan(
+        row: Int,
+        first: Int,
+        last: Int,
+        source: ByteArray,
+        colors: ByteArray,
+        x: Fixed,
+        y: Fixed,
+        stepX: Fixed,
+        stepY: Fixed,
+    ) {
+        val pixels = screen.pixels
+        val rowStart = row * Screen.WIDTH
+        var sourceX = x
+        var sourceY = y
+
+        for (column in first..last) {
+            val color = source[(sourceY.toInt() and 63) * 64 + (sourceX.toInt() and 63)].toUByte().toInt()
+            pixels[rowStart + column] = colors[color]
+            sourceX += stepX
+            sourceY += stepY
+        }
+    }
 }

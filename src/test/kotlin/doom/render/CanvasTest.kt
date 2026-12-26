@@ -39,4 +39,13 @@ class CanvasTest {
         assertEquals(emptyList(), draw(top = 100, bottom = 99, Fixed.ZERO, Fixed.ONE))
         assertEquals(0, screen[5, 100])
     }
+
+    @Test
+    fun `a span crosses the flat in any direction`() {
+        val flat = ByteArray(64 * 64) { (it / 64).toByte() }
+
+        canvas.drawSpan(9, 5, 8, flat, colors, x = Fixed.ZERO, y = 62.toFixed(), stepX = Fixed.ONE, stepY = Fixed.ONE)
+
+        assertEquals(listOf(0, 162, 163, 100, 101, 0), (4..9).map { screen[it, 9] })
+    }
 }

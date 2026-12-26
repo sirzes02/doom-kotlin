@@ -1,6 +1,7 @@
 package doom.render
 
 import doom.math.Fixed
+import doom.math.toFixed
 import doom.wad.Lump
 import java.nio.ByteBuffer
 import kotlin.test.assertEquals
@@ -30,5 +31,13 @@ class ColorMapsTest {
     fun `the contrast of the walls does not go out of the tables`() {
         assertEquals(0, mapFor(light = 255 + 16, Fixed.ZERO))
         assertEquals(31, mapFor(light = 0 - 16, Fixed.ZERO))
+    }
+
+    @Test
+    fun `a floor is darker from far away`() {
+        val distances = listOf(16, 160, 2000).map { it.toFixed() } + Fixed.MIN
+
+        assertEquals(listOf(0, 13, 20, 20), distances.map { colorMaps.forPlane(light = 160, it)[0].toInt() })
+        assertEquals(0, colorMaps.brightest[0])
     }
 }
