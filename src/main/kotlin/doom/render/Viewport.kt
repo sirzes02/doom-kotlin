@@ -19,7 +19,7 @@ class Viewport(val width: Int, val height: Int) {
 
     init {
         // A quarter of a turn has to cover the whole width
-        val focalLenght = centerX.toFixed() / Angle.DEG_45.tan
+        val focalLength = centerX.toFixed() / Angle.DEG_45.tan
 
         for (i in columns.indices) {
             val tangent = fineAngle(i).tan
@@ -27,7 +27,7 @@ class Viewport(val width: Int, val height: Int) {
                 when {
                     tangent > 2.toFixed() -> -1
                     tangent < (-2).toFixed() -> width + 1
-                    else -> roundUp(centerX.toFixed() - tangent * focalLenght).coerceIn(-1, width + 1)
+                    else -> roundUp(centerX.toFixed() - tangent * focalLength).coerceIn(-1, width + 1)
                 }
         }
 
