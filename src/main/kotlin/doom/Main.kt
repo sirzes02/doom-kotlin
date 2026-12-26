@@ -27,6 +27,9 @@ import kotlin.io.path.Path
 
 private const val DEFAULT_IWAD = "wads/doom1.wad"
 
+/** Where Enter leads from the title, until there are menus. */
+private const val FIRST_MAP = "E1M1"
+
 /** The type of the thing that marks where the first player starts. */
 private const val PLAYER_1_START = 1
 
@@ -60,19 +63,23 @@ fun main(args: Array<String>) {
     }
 }
 
-/** The pages of the title, turned with the left and right arrows. */
+/** The pages of the title, turned with the left and right arrows. Enter leads to the first map. */
 private fun showPages(wad: Wad) {
     val pages = listOf("TITLEPIC", "CREDIT", "HELP1", "HELP2").mapNotNull { wad.find(it) }.map { Patch.read(it) }
     var page = 0
+    var isStarting = false
 
     everyTic(
         wad,
         onEvent = { event ->
             if (event == Event.KeyDown(Key.LEFT)) page--
             if (event == Event.KeyDown(Key.RIGHT)) page++
+            if (event == Event.KeyDown(Key.ENTER)) isStarting = true
         },
         draw = { screen -> screen.draw(pages[page.mod(pages.size)]) },
+        isOver = { isStarting },
     )
+    if (isStarting) walk(wad, buildLevel(MapData.read(wad, FIRST_MAP)).also(::placeThings))
 }
 
 /** Moves through a level with the arrows and without collisions, until there is a player to do it. */
@@ -110,13 +117,18 @@ private fun walk(wad: Wad, level: Level) {
 }
 
 /** D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. */
-private inline fun everyTic(wad: Wad, onEvent: (Event) -> Unit, draw: (Screen) -> Unit) {
+private inline fun everyTic(
+    wad: Wad,
+    onEvent: (Event) -> Unit,
+    draw: (Screen) -> Unit,
+    isOver: () -> Boolean = { false }
+) {
     val palette = Palette.readAll(wad["PLAYPAL"]).first()
     val screen = Screen()
     val clock = TicClock()
 
     Window("DOOM").use { window ->
-        while (true) {
+        while (!isOver()) {
             val tic = clock.tics()
 
             for (event in window.events()) {
