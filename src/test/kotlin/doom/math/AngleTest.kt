@@ -1,7 +1,6 @@
 package doom.math
 
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -34,7 +33,9 @@ class AngleTest {
     fun `the tangent covers half a turn`() {
         assertEquals(Fixed(25), Angle.ZERO.tan)
         assertEquals(Fixed(-170910304), (-Angle.DEG_90).tan)
-        assertFailsWith<IndexOutOfBoundsException> { Angle.DEG_180.tan }
+        // Past the end of the table come the sines
+        assertEquals(Angle.ZERO.sin, Angle.DEG_90.tan)
+        assertEquals(Angle.DEG_90.sin, Angle.DEG_180.tan)
     }
 
     @Test

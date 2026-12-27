@@ -10,10 +10,14 @@ import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
+import doom.play.ThingFlag
+import doom.play.ThingType
 import doom.play.World
 import doom.play.buildLevel
+import doom.play.spawn
 import doom.play.startWorld
 import doom.play.subSectorAt
+import doom.play.tryMove
 import doom.render.Renderer
 import doom.render.View
 import doom.render.Viewport
@@ -83,13 +87,12 @@ private fun showPages(wad: Wad) {
     if (isStarting) walk(wad, startWorld(buildLevel(MapData.read(wad, FIRST_MAP))))
 }
 
-/** Moves through a level with the arrows and without collisions, until there is a player to do it. */
+/** Moves through a level with the arrows, until there is a player to do it. With Shift the walls do not stop it. */
 private fun walk(wad: Wad, world: World) {
     val level = world.level
     val start = level.things.first { it.type == PLAYER_1_START }
-    var x = start.x.toFixed()
-    var y = start.y.toFixed()
-    var angle = Angle.ofDegrees(start.angle)
+    val player = world.spawn(ThingType.PLAYER, start.x.toFixed(), start.y.toFixed())
+    player.angle = Angle.ofDegrees(start.angle)
 
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
     val held = mutableSetOf<Key>()
@@ -104,15 +107,17 @@ private fun walk(wad: Wad, world: World) {
             }
         },
         draw = { screen ->
-            if (Key.LEFT in held) angle += TURN
-            if (Key.RIGHT in held) angle -= TURN
+            if (Key.LEFT in held) player.angle += TURN
+            if (Key.RIGHT in held) player.angle -= TURN
+            // Until the doors open, there has to be another way
+            if (Key.SHIFT in held) player.flags += ThingFlag.NO_CLIP else player.flags -= ThingFlag.NO_CLIP
 
             val step = (if (Key.UP in held) STEP else 0) - (if (Key.DOWN in held) STEP else 0)
-            x += angle.cos * step.toFixed()
-            y += angle.sin * step.toFixed()
+            val x = player.x + player.angle.cos * step.toFixed()
+            val y = player.y + player.angle.sin * step.toFixed()
+            if (player.tryMove(x, y)) player.z = player.floorZ
 
-            val floor = level.bsp.subSectorAt(x, y).sector.floorHeight
-            val view = View(x, y, floor + EYE_HEIGHT.toFixed(), angle)
+            val view = View(player.x, player.y, player.z + EYE_HEIGHT.toFixed(), player.angle)
             world.tick()
             renderer.draw(level, view, screen)
         },

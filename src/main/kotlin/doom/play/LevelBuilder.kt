@@ -46,7 +46,7 @@ fun buildLevel(map: MapData): Level {
     // The first cut is the last node. A map with a single subsector has none
     val bsp = if (map.nodes.isEmpty()) subSectors.first() else bspPart(map.nodes.lastIndex)
 
-    return Level(map.name, map.things, sectors, lines, bsp)
+    return Level(map.name, map.things, sectors, lines, bsp, BlockMap.read(map.blockMap, lines))
 }
 
 /** NF_SUBSECTOR: tells the number of a subsector from the number of a node. */

@@ -12,6 +12,7 @@ import doom.wad.MapSubSector
 import doom.wad.MapThing
 import doom.wad.MapVertex
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Two square rooms, side by side, with a line between them that can be crossed.
@@ -59,6 +60,21 @@ fun twoRooms(things: List<MapThing> = emptyList(), grating: String = "-"): MapDa
         nodes = listOf(MapNode(64, 64, dx = 0, dy = -64, box, box, rightChild = 0x8000, leftChild = 0x8001)),
         sectors = List(2) { MapSector(it * 8, 128, "FLOOR", "CEILING", light = 160, special = 0, tag = 0) },
         reject = empty,
-        blockMap = empty,
+        blockMap = blockMap(lineCount = 7),
     )
+}
+
+/** Two squares of 128 units side by side from (-8, -8), with all the lines in both. */
+private fun blockMap(lineCount: Int): Lump {
+    val block = buildList {
+        add(0)
+        addAll(0..<lineCount)
+        add(-1)
+    }
+    val firstLine = 6
+    val numbers = listOf(-8, -8, 2, 1, firstLine, firstLine + block.size) + block + block
+    val data = ByteBuffer.allocate(numbers.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+
+    for (number in numbers) data.putShort(number.toShort())
+    return Lump("BLOCKMAP", data.flip())
 }

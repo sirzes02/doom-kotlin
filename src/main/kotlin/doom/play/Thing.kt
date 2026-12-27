@@ -1,22 +1,56 @@
-// Ported from linuxdoom-1.10/p_mobj.h (mobj_t) and p_mobj.c
+// Ported from linuxdoom-1.10/p_mobj.h (mobj_t), p_mobj.c and p_maputl.c (P_SetThingPosition)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import java.util.EnumSet
 
-/** Something that is in a level and is not part of the map: a monster, an item, a lamp... */
+/**
+ * Something that is in a level and is not part of the map: a monster, an item, a lamp...
+ *
+ * Without a [z] it is on the floor, or hanging from the ceiling.
+ */
 class Thing(
+    val world: World,
     val type: ThingType,
-    val x: Fixed,
-    val y: Fixed,
-    val z: Fixed,
-    val sector: Sector,
+    x: Fixed,
+    y: Fixed,
+    z: Fixed?,
     /** The number of the player that it looked for the last time. */
     var lastLook: Int,
 ) : Thinker() {
+    var x = x
+        private set
+
+    var y = y
+        private set
+
+    /** The one where its center is. */
+    var sector = world.level.bsp.subSectorAt(x, y).sector
+        private set
+
+    /** The highest floor and the lowest ceiling of those that it touches. */
+    var floorZ = sector.floorHeight
+        private set
+
+    var ceilingZ = sector.ceilingHeight
+        private set
+
+    /** Those of its type at first, but each thing changes its own. */
+    val flags: MutableSet<ThingFlag> = EnumSet.noneOf(ThingFlag::class.java).apply { addAll(type.flags) }
+
+    var z = z ?: if (ThingFlag.SPAWN_CEILING in flags) ceilingZ - type.height else floorZ
+
     var angle = Angle.ZERO
+
+    /** The things of its square of the map, if it is in one. */
+    private var block: MutableList<Thing>? = null
+
+    init {
+        link()
+    }
 
     /** What it is doing now, and the tics that are left. */
     var state: State = type.spawnState
@@ -45,25 +79,41 @@ class Thing(
     /** P_RemoveMobj. */
     override fun remove() {
         super.remove()
+        unlink()
+    }
+
+    /** The end of P_TryMove: changes its place without looking at what is there. */
+    fun moveTo(x: Fixed, y: Fixed, floorZ: Fixed, ceilingZ: Fixed) {
+        unlink()
+        this.x = x
+        this.y = y
+        this.floorZ = floorZ
+        this.ceilingZ = ceilingZ
+        sector = world.level.bsp.subSectorAt(x, y).sector
+        link()
+    }
+
+    /** P_SetThingPosition: puts it in the lists of what is in each place. */
+    private fun link() {
+        // The last one that comes is the first in the list, as in the original
+        if (ThingFlag.NO_SECTOR !in flags) sector.things.add(0, this)
+        if (ThingFlag.NO_BLOCK_MAP !in flags) block = world.level.blockMap.thingsAt(x, y)?.also { it += this }
+    }
+
+    /** P_UnsetThingPosition. */
+    private fun unlink() {
         sector.things -= this
+        block?.remove(this)
+        block = null
     }
 }
 
 /** The players that a game can have. */
 private const val MAX_PLAYERS = 4
 
-/** P_SpawnMobj: makes a thing appear. Without a [z] it is on the floor, or hanging from the ceiling. */
-fun World.spawn(type: ThingType, x: Fixed, y: Fixed, z: Fixed? = null): Thing {
-    val sector = level.bsp.subSectorAt(x, y).sector
-    val hangs = ThingFlag.SPAWN_CEILING in type.flags
-    val restingZ = if (hangs) sector.ceilingHeight - type.height else sector.floorHeight
-    val thing = Thing(type, x, y, z ?: restingZ, sector, lastLook = random.next() % MAX_PLAYERS)
-
-    // The last one that comes is the first in the list, as in the original
-    if (ThingFlag.NO_SECTOR !in type.flags) sector.things.add(0, thing)
-    thinkers += thing
-    return thing
-}
+/** P_SpawnMobj: makes a thing appear. */
+fun World.spawn(type: ThingType, x: Fixed, y: Fixed, z: Fixed? = null): Thing =
+    Thing(this, type, x, y, z, lastLook = random.next() % MAX_PLAYERS).also { thinkers += it }
 
 /** The bits of the options of a thing: in which skills it appears, and if it is only for games with more players. */
 private const val MEDIUM_SKILL = 2

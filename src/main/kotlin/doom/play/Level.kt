@@ -14,6 +14,7 @@ class Level(
     val sectors: List<Sector>,
     val lines: List<Line>,
     val bsp: BspPart,
+    val blockMap: BlockMap,
 )
 
 class Vertex(val x: Fixed, val y: Fixed)
@@ -99,6 +100,27 @@ class Line(
             !has(LineFlag.TWO_SIDED) -> null
             right.sector === sector -> left?.sector
             else -> right.sector
+        }
+
+    /** P_BoxOnLineSide: if [box] has a part on each side of the line, that here has no ends. */
+    fun isCrossedBy(box: BoundingBox): Boolean =
+        when (slope) {
+            Slope.HORIZONTAL -> (box.top > start.y) != (box.bottom > start.y)
+            Slope.VERTICAL -> (box.right < start.x) != (box.left < start.x)
+            Slope.POSITIVE -> isBehind(box.left, box.top) != isBehind(box.right, box.bottom)
+            Slope.NEGATIVE -> isBehind(box.right, box.top) != isBehind(box.left, box.bottom)
+        }
+
+    /**
+     * P_PointOnLineSide: if the point is on the left side.
+     *
+     * It is not the same as [isOnLeft]: without the shortcut of the signs, some points next to the line change side.
+     */
+    fun isBehind(x: Fixed, y: Fixed): Boolean =
+        when {
+            dx == Fixed.ZERO -> if (x <= start.x) dy > Fixed.ZERO else dy < Fixed.ZERO
+            dy == Fixed.ZERO -> if (y <= start.y) dx < Fixed.ZERO else dx > Fixed.ZERO
+            else -> (y - start.y) * Fixed(dx.toInt()) >= Fixed(dy.toInt()) * (x - start.x)
         }
 }
 

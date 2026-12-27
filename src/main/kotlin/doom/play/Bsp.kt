@@ -31,8 +31,6 @@ class BspNode(
     fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean = isOnLeft(pointX, pointY, x, y, dx, dy)
 }
 
-/** If a point is to the left of the line that goes through ([x], [y]) in the direction ([dx], [dy]). */
-
 /** R_PointInSubsector: goes down the cuts until the piece that holds the point. */
 tailrec fun BspPart.subSectorAt(x: Fixed, y: Fixed): SubSector =
     when (this) {
@@ -40,6 +38,7 @@ tailrec fun BspPart.subSectorAt(x: Fixed, y: Fixed): SubSector =
         is BspNode -> childAt(x, y).subSectorAt(x, y)
     }
 
+/** If a point is to the left of the line that goes through ([x], [y]) in the direction ([dx], [dy]). */
 internal fun isOnLeft(pointX: Fixed, pointY: Fixed, x: Fixed, y: Fixed, dx: Fixed, dy: Fixed): Boolean {
     if (dx == Fixed.ZERO) return if (pointX <= x) dy > Fixed.ZERO else dy < Fixed.ZERO
     if (dy == Fixed.ZERO) return if (pointY <= y) dx < Fixed.ZERO else dx > Fixed.ZERO

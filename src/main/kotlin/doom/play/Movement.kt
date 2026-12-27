@@ -1,0 +1,93 @@
+// Ported from linuxdoom-1.10/p_map.c (P_CheckPosition, P_TryMove) and p_maputl.c (P_LineOpening)
+// Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
+package doom.play
+
+import doom.math.BoundingBox
+import doom.math.Fixed
+import doom.math.toFixed
+
+/** The highest step that can be climbed, and the deepest one that a monster dares to go down. */
+private val MAX_STEP = 24.toFixed()
+
+/** What a thing would find in a place. The original leaves it in global variables: tmfloorz, tmceilingz... */
+class Spot(sector: Sector) {
+    /** If there is a wall or a solid thing. Then what follows can be incomplete. */
+    var isBlocked = false
+        internal set
+
+    /** The highest floor and the lowest ceiling that the thing would touch, and not only those of its center. */
+    var floor = sector.floorHeight
+        private set
+
+    var ceiling = sector.ceilingHeight
+        private set
+
+    /** tmdropoffz: the lowest floor that it would touch. */
+    var lowestFloor = sector.floorHeight
+        private set
+
+    /** The lines that do something when they are crossed. */
+    val specialLines: List<Line>
+        field = mutableListOf()
+
+    /** P_LineOpening: the thing would be over [line], and so in the sectors of both sides. */
+    internal fun add(line: Line, front: Sector, back: Sector) {
+        ceiling = minOf(ceiling, front.ceilingHeight, back.ceilingHeight)
+        floor = maxOf(floor, front.floorHeight, back.floorHeight)
+        lowestFloor = minOf(lowestFloor, front.floorHeight, back.floorHeight)
+
+        if (line.special != 0 && line !in specialLines) specialLines += line
+    }
+}
+
+/** P_CheckPosition: what the thing would find with its center in ([x], [y]). It does not move it. */
+fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
+    val level = world.level
+    val spot = Spot(level.bsp.subSectorAt(x, y).sector)
+    if (ThingFlag.NO_CLIP in flags) return spot
+
+    val box = BoundingBox.around(x, y, type.radius)
+    level.blockMap.forEachThingNear(box) { other ->
+        if (other !== this && other.isTouchedFrom(x, y, type.radius) && ThingFlag.SOLID in other.flags) {
+            return spot.apply { isBlocked = true }
+        }
+    }
+    level.blockMap.forEachLineNear(box) { line ->
+        if (line.box.overlaps(box) && line.isCrossedBy(box)) {
+            val back = line.left?.sector
+            if (back == null || stopsAt(line)) return spot.apply { isBlocked = true }
+            spot.add(line, line.right.sector, back)
+        }
+    }
+    return spot
+}
+
+/** If a thing in ([x], [y]) would touch this one. They are squares that do not turn, and their height is ignored. */
+private fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
+    val distance = type.radius + radius
+    return (this.x - x).absoluteValue < distance && (this.y - y).absoluteValue < distance
+}
+
+/** Some lines stop the things although there is a hole. The missiles go through them. */
+private fun Thing.stopsAt(line: Line): Boolean =
+    ThingFlag.MISSILE !in flags &&
+        (line.has(LineFlag.BLOCKING) || type != ThingType.PLAYER && line.has(LineFlag.BLOCK_MONSTERS))
+
+/** P_TryMove: goes to ([x], [y]) if it fits there. */
+fun Thing.tryMove(x: Fixed, y: Fixed): Boolean {
+    val spot = spotAt(x, y)
+    if (spot.isBlocked || !fitsIn(spot)) return false
+
+    moveTo(x, y, spot.floor, spot.ceiling)
+    return true
+}
+
+private fun Thing.fitsIn(spot: Spot): Boolean =
+    when {
+        ThingFlag.NO_CLIP in flags -> true
+        spot.ceiling - spot.floor < type.height -> false
+        // Something that is teleported does not come walking
+        ThingFlag.TELEPORT !in flags && (spot.ceiling - z < type.height || spot.floor - z > MAX_STEP) -> false
+        ThingFlag.DROP_OFF in flags || ThingFlag.FLOAT in flags -> true
+        else -> spot.floor - spot.lowestFloor <= MAX_STEP
+    }

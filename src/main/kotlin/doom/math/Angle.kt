@@ -16,9 +16,17 @@ value class Angle(val bits: UInt) {
     val cos: Fixed
         get() = Fixed(SINE[fineIndex + FINE_ANGLES / 4])
 
-    /** Only for angles between -90 and 90 degrees: the table has nothing else. */
+    /**
+     * Only for angles between -90 and 90 degrees: the table has nothing else.
+     *
+     * But a wall seen from its very edge asks for more. The original reads what is next in memory, the sines, and so
+     * does this.
+     */
     val tan: Fixed
-        get() = Fixed(TANGENT[(this + DEG_90).fineIndex])
+        get() {
+            val index = (this + DEG_90).fineIndex
+            return Fixed(if (index < TANGENT.size) TANGENT[index] else SINE[index - TANGENT.size])
+        }
 
     operator fun plus(other: Angle) = Angle(bits + other.bits)
 
