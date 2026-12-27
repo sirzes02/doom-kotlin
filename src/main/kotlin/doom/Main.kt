@@ -6,6 +6,7 @@ import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
 import doom.math.Angle
+import doom.math.Fixed
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
@@ -14,10 +15,10 @@ import doom.play.ThingFlag
 import doom.play.ThingType
 import doom.play.World
 import doom.play.buildLevel
+import doom.play.push
 import doom.play.spawn
 import doom.play.startWorld
 import doom.play.subSectorAt
-import doom.play.tryMove
 import doom.render.Renderer
 import doom.render.View
 import doom.render.Viewport
@@ -41,8 +42,10 @@ private const val PLAYER_1_START = 1
 /** VIEWHEIGHT: from the floor to the eyes of the player. */
 private const val EYE_HEIGHT = 41
 
-/** What [walk] moves and turns in a tic. */
-private const val STEP = 8
+/** forwardmove: what the player pushes in each tic. With the friction, it ends up in 8 units per tic. */
+private val WALK = Fixed(25 * 2048)
+
+/** What it turns in a tic. */
 private val TURN = Angle(0x0280_0000u)
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
@@ -112,13 +115,14 @@ private fun walk(wad: Wad, world: World) {
             // Until the doors open, there has to be another way
             if (Key.SHIFT in held) player.flags += ThingFlag.NO_CLIP else player.flags -= ThingFlag.NO_CLIP
 
-            val step = (if (Key.UP in held) STEP else 0) - (if (Key.DOWN in held) STEP else 0)
-            val x = player.x + player.angle.cos * step.toFixed()
-            val y = player.y + player.angle.sin * step.toFixed()
-            if (player.tryMove(x, y)) player.z = player.floorZ
+            // In the air there is nothing to push against
+            if (player.z <= player.floorZ) {
+                if (Key.UP in held) player.push(player.angle, WALK)
+                if (Key.DOWN in held) player.push(player.angle, -WALK)
+            }
+            world.tick()
 
             val view = View(player.x, player.y, player.z + EYE_HEIGHT.toFixed(), player.angle)
-            world.tick()
             renderer.draw(level, view, screen)
         },
     )

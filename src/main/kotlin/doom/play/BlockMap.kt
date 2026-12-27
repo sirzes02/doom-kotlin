@@ -6,6 +6,7 @@ import doom.math.BoundingBox
 import doom.math.Fixed
 import doom.math.toFixed
 import doom.wad.Lump
+import kotlin.math.sign
 
 /**
  * The map cut in squares of 128 units, to know what is near a place without looking at the whole level.
@@ -46,6 +47,72 @@ class BlockMap(
         }
     }
 
+    /** The lines of the squares that a [path] goes through, in order. A long line can come more than once. */
+    fun linesAlong(path: Path): Sequence<Line> = blocksAlong(path).flatMap { lines[it] }
+
+    /** The end of P_PathTraverse: from square to square, through the side where the path leaves each one. */
+    private fun blocksAlong(path: Path): Sequence<Int> = sequence {
+        val fromX = path.x - left
+        val fromY = path.y - bottom
+        val columns = Steps(fromX, path.dx, fromY, path.dy)
+        val rows = Steps(fromY, path.dy, fromX, path.dx)
+
+        // The original has this limit too, because with the rounding it can miss the last square
+        repeat(MAX_BLOCKS) {
+            if (columns.block in 0..<width && rows.block in 0..<height) yield(rows.block * width + columns.block)
+            if (columns.isLast && rows.isLast) return@sequence
+
+            if (columns.crossing.toInt() == rows.block) {
+                columns.advance()
+            } else if (rows.crossing.toInt() == columns.block) {
+                rows.advance()
+            }
+        }
+    }
+
+    /** The original moves one unit the paths that begin exactly in the edge of a square. */
+    fun awayFromEdgeX(x: Fixed): Fixed = if (isEdge(x - left)) x + Fixed.ONE else x
+
+    fun awayFromEdgeY(y: Fixed): Fixed = if (isEdge(y - bottom)) y + Fixed.ONE else y
+
+    /**
+     * The columns that a path goes through, or the rows.
+     *
+     * It begins in [from] and advances [length], while in the other direction it does it in [acrossFrom] and
+     * [acrossLength].
+     */
+    private class Steps(from: Fixed, length: Fixed, acrossFrom: Fixed, acrossLength: Fixed) {
+        var block = blockOf(from)
+            private set
+
+        private val last = blockOf(from + length)
+        private val direction = (last - block).sign
+
+        /** What the path advances across in each square. If it never leaves the first one, more than any map has. */
+        private val slope = if (direction == 0) 256.toFixed() else acrossLength / length.absoluteValue
+
+        /** Where the path leaves the square, across, in squares. */
+        var crossing = (acrossFrom shr BLOCK_BITS) + toEdge(from shr BLOCK_BITS) * slope
+            private set
+
+        val isLast: Boolean
+            get() = block == last
+
+        fun advance() {
+            block += direction
+            crossing += slope
+        }
+
+        private fun toEdge(position: Fixed): Fixed {
+            val fraction = position - position.toInt().toFixed()
+            return when (direction) {
+                -1 -> fraction
+                1 -> Fixed.ONE - fraction
+                else -> Fixed.ONE
+            }
+        }
+    }
+
     private inline fun forEachBlock(box: BoundingBox, margin: Fixed, action: (Int) -> Unit) {
         val rows = blockOf(box.bottom - bottom - margin)..blockOf(box.top - bottom + margin)
 
@@ -65,8 +132,15 @@ class BlockMap(
 
         private const val END_OF_BLOCK = -1
 
+        private const val MAX_BLOCKS = 64
+
+        /** MAPBTOFRAC: a square has 128 units. */
+        private const val BLOCK_BITS = 7
+
         /** MAPBLOCKSHIFT: from a distance to a number of squares. */
-        private fun blockOf(distance: Fixed): Int = distance.toInt() shr 7
+        private fun blockOf(distance: Fixed): Int = (distance shr BLOCK_BITS).toInt()
+
+        private fun isEdge(distance: Fixed): Boolean = distance.bits % (1 shl BLOCK_BITS + Fixed.FRACTION_BITS) == 0
 
         /**
          * P_LoadBlockMap: each square has the place where its lines begin, and they end with a -1.

@@ -24,6 +24,9 @@ value class Fixed(val bits: Int) : Comparable<Fixed> {
             else -> MAX
         }
 
+    /** Divides by a power of two, rounding down. Not as [div], that drops the fraction: -3 bits shr 1 are -2. */
+    infix fun shr(bitCount: Int) = Fixed(bits shr bitCount)
+
     val absoluteValue: Fixed
         get() = Fixed(abs(bits))
 

@@ -43,6 +43,11 @@ class Thing(
 
     var z = z ?: if (ThingFlag.SPAWN_CEILING in flags) ceilingZ - type.height else floorZ
 
+    /** What it moves in each tic. */
+    var momentumX = Fixed.ZERO
+    var momentumY = Fixed.ZERO
+    var momentumZ = Fixed.ZERO
+
     var angle = Angle.ZERO
 
     /** The things of its square of the map, if it is in one. */
@@ -58,8 +63,11 @@ class Thing(
 
     var tics: Int = state.tics
 
-    /** P_MobjThinker, the part of the states. */
+    /** P_MobjThinker: first it moves, and then it goes on with its states. */
     override fun think() {
+        if (momentumX != Fixed.ZERO || momentumY != Fixed.ZERO) moveAlong()
+        if (z != floorZ || momentumZ != Fixed.ZERO) riseOrFall()
+
         if (tics == FOREVER) return
 
         tics--

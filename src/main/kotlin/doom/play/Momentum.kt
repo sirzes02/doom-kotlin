@@ -1,0 +1,145 @@
+// Ported from linuxdoom-1.10/p_mobj.c (P_XYMovement, P_ZMovement), p_map.c (P_SlideMove) and p_user.c (P_Thrust)
+// Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
+package doom.play
+
+import doom.math.Angle
+import doom.math.Fixed
+import doom.math.toFixed
+
+/** MAXMOVE: the most that a thing moves in a tic. */
+private val MAX_SPEED = 30.toFixed()
+
+/** What is left of the momentum after each tic on the floor: 0.906. */
+private val FRICTION = Fixed(0xe800)
+
+/** Below this, it stops. */
+private val STOP_SPEED = Fixed(0x1000)
+
+private val GRAVITY = Fixed.ONE
+
+/** The part of the way that is left before a wall, so as not to touch it. */
+private val GAP = Fixed(0x800)
+
+/** P_Thrust: adds momentum in a direction. */
+fun Thing.push(angle: Angle, force: Fixed) {
+    momentumX += force * angle.cos
+    momentumY += force * angle.sin
+}
+
+/** P_XYMovement. The missiles and the skulls, that do something else when they hit, come with the attacks. */
+internal fun Thing.moveAlong() {
+    momentumX = momentumX.coerceIn(-MAX_SPEED, MAX_SPEED)
+    momentumY = momentumY.coerceIn(-MAX_SPEED, MAX_SPEED)
+
+    var leftX = momentumX
+    var leftY = momentumY
+    do {
+        // A long move is done in two halves. The original forgets those towards the west and the south
+        val isLong = leftX > MAX_SPEED shr 1 || leftY > MAX_SPEED shr 1
+        val stepX = if (isLong) Fixed(leftX.bits / 2) else leftX
+        val stepY = if (isLong) Fixed(leftY.bits / 2) else leftY
+        leftX = if (isLong) leftX shr 1 else Fixed.ZERO
+        leftY = if (isLong) leftY shr 1 else Fixed.ZERO
+
+        if (!tryMove(x + stepX, y + stepY)) {
+            if (type == ThingType.PLAYER) slide() else stop()
+        }
+    } while (leftX != Fixed.ZERO || leftY != Fixed.ZERO)
+
+    if (z <= floorZ) slowDown()
+}
+
+private fun Thing.stop() {
+    momentumX = Fixed.ZERO
+    momentumY = Fixed.ZERO
+}
+
+private fun Thing.slowDown() {
+    if (momentumX.absoluteValue < STOP_SPEED && momentumY.absoluteValue < STOP_SPEED) return stop()
+
+    momentumX *= FRICTION
+    momentumY *= FRICTION
+}
+
+/** P_ZMovement: falls until the floor, and does not go through the ceiling. */
+internal fun Thing.riseOrFall() {
+    z += momentumZ
+
+    if (z <= floorZ) {
+        z = floorZ
+        momentumZ = maxOf(momentumZ, Fixed.ZERO)
+    } else if (ThingFlag.NO_GRAVITY !in flags) {
+        // The first tic counts double
+        momentumZ -= if (momentumZ == Fixed.ZERO) GRAVITY + GRAVITY else GRAVITY
+    }
+
+    if (z + type.height > ceilingZ) {
+        z = ceilingZ - type.height
+        momentumZ = minOf(momentumZ, Fixed.ZERO)
+    }
+}
+
+/** P_SlideMove: something is in the way, so it goes up to it and uses the rest of the move along it. */
+private fun Thing.slide() {
+    repeat(2) {
+        val wall = nearestWall() ?: return moveByParts()
+        val free = wall.distance - GAP
+        if (free > Fixed.ZERO && !tryMove(x + momentumX * free, y + momentumY * free)) return moveByParts()
+
+        val rest = Fixed.ONE - wall.distance
+        if (rest == Fixed.ZERO) return
+
+        turnAlong(wall.line, momentumX * rest, momentumY * rest)
+        if (tryMove(x + momentumX, y + momentumY)) return
+    }
+    moveByParts()
+}
+
+/** The end of P_SlideMove: what is left when there is no wall to follow. */
+private fun Thing.moveByParts() {
+    if (!tryMove(x, y + momentumY)) tryMove(x + momentumX, y)
+}
+
+/** The first thing that P_SlideMove does: looks ahead from the three corners that could hit. */
+private fun Thing.nearestWall(): Crossing? {
+    val frontX = if (momentumX > Fixed.ZERO) type.radius else -type.radius
+    val frontY = if (momentumY > Fixed.ZERO) type.radius else -type.radius
+
+    return listOfNotNull(
+        wallFrom(x + frontX, y + frontY),
+        wallFrom(x - frontX, y + frontY),
+        wallFrom(x + frontX, y - frontY),
+    )
+        .minByOrNull { it.distance }
+}
+
+private fun Thing.wallFrom(fromX: Fixed, fromY: Fixed): Crossing? =
+    world.level.crossings(fromX, fromY, fromX + momentumX, fromY + momentumY).firstOrNull { isWall(it.line) }
+
+/** PTR_SlideTraverse: if it cannot go to the other side of the [line]. */
+private fun Thing.isWall(line: Line): Boolean {
+    if (!line.has(LineFlag.TWO_SIDED)) return !line.isBehind(x, y)
+
+    val front = line.right.sector
+    val back = line.left?.sector ?: return true
+    val floor = maxOf(front.floorHeight, back.floorHeight)
+    val ceiling = minOf(front.ceilingHeight, back.ceilingHeight)
+    return ceiling - floor < type.height || ceiling - z < type.height || floor - z > MAX_STEP
+}
+
+/** P_HitSlideLine: the momentum becomes the part of the move that goes in the direction of the [line]. */
+private fun Thing.turnAlong(line: Line, moveX: Fixed, moveY: Fixed) {
+    if (line.slope == Slope.HORIZONTAL || line.slope == Slope.VERTICAL) {
+        momentumX = if (line.slope == Slope.VERTICAL) Fixed.ZERO else moveX
+        momentumY = if (line.slope == Slope.HORIZONTAL) Fixed.ZERO else moveY
+        return
+    }
+
+    val along = Angle.towards(line.dx, line.dy)
+    val wallAngle = if (line.isBehind(x, y)) along + Angle.DEG_180 else along
+    val turn = Angle.towards(moveX, moveY) - wallAngle
+    val length = approximateLength(moveX, moveY) * (if (turn > Angle.DEG_180) turn + Angle.DEG_180 else turn).cos
+
+    momentumX = length * wallAngle.cos
+    momentumY = length * wallAngle.sin
+}

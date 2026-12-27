@@ -56,4 +56,11 @@ class FixedTest {
         assertTrue(half < Fixed.ONE)
         assertTrue(-Fixed.ONE <= Fixed.ZERO)
     }
+
+    @Test
+    fun `shr rounds down and the division towards zero`() {
+        assertEquals(Fixed(-2), Fixed(-3) shr 1)
+        assertEquals(Fixed(-1), Fixed(-3) / 2.toFixed())
+        assertEquals(Fixed.ONE, 4.toFixed() shr 2)
+    }
 }

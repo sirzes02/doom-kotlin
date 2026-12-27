@@ -7,7 +7,7 @@ import doom.math.Fixed
 import doom.math.toFixed
 
 /** The highest step that can be climbed, and the deepest one that a monster dares to go down. */
-private val MAX_STEP = 24.toFixed()
+internal val MAX_STEP = 24.toFixed()
 
 /** What a thing would find in a place. The original leaves it in global variables: tmfloorz, tmceilingz... */
 class Spot(sector: Sector) {
