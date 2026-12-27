@@ -16,6 +16,7 @@ import doom.play.ThingType
 import doom.play.World
 import doom.play.buildLevel
 import doom.play.push
+import doom.play.shootBullet
 import doom.play.spawn
 import doom.play.startWorld
 import doom.play.subSectorAt
@@ -47,6 +48,9 @@ private val WALK = Fixed(25 * 2048)
 
 /** What it turns in a tic. */
 private val TURN = Angle(0x0280_0000u)
+
+/** The tics between two shots. */
+private const val PISTOL_TICS = 19
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
@@ -120,6 +124,8 @@ private fun walk(wad: Wad, world: World) {
                 if (Key.UP in held) player.push(player.angle, WALK)
                 if (Key.DOWN in held) player.push(player.angle, -WALK)
             }
+            // As fast as the pistol, until there are weapons
+            if (Key('f') in held && world.time % PISTOL_TICS == 0) player.shootBullet(isAccurate = false)
             world.tick()
 
             val view = View(player.x, player.y, player.z + EYE_HEIGHT.toFixed(), player.angle)

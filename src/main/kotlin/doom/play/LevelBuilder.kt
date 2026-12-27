@@ -15,7 +15,7 @@ import doom.wad.MapSide
 /** Changes the numbers of the WAD into references. Each list needs the ones before it. */
 fun buildLevel(map: MapData): Level {
     val vertexes = map.vertexes.map { (val x, val y) -> Vertex(x.toFixed(), y.toFixed()) }
-    val sectors = map.sectors.map(::sectorOf)
+    val sectors = map.sectors.mapIndexed(::sectorOf)
     val sides = map.sides.map { sideOf(it, sectors) }
     val lines = map.lines.map { lineOf(it, vertexes, sides) }
     val segs = map.segs.map { segOf(it, vertexes, lines) }
@@ -46,14 +46,23 @@ fun buildLevel(map: MapData): Level {
     // The first cut is the last node. A map with a single subsector has none
     val bsp = if (map.nodes.isEmpty()) subSectors.first() else bspPart(map.nodes.lastIndex)
 
-    return Level(map.name, map.things, sectors, lines, bsp, BlockMap.read(map.blockMap, lines))
+    return Level(
+        name = map.name,
+        things = map.things,
+        sectors = sectors,
+        lines = lines,
+        bsp = bsp,
+        blockMap = BlockMap.read(map.blockMap, lines),
+        reject = Reject.read(map.reject, sectors.size),
+    )
 }
 
 /** NF_SUBSECTOR: tells the number of a subsector from the number of a node. */
 private const val SUBSECTOR_BIT = 0x8000
 
-private fun sectorOf(data: MapSector) =
+private fun sectorOf(number: Int, data: MapSector) =
     Sector(
+        number = number,
         floorHeight = data.floorHeight.toFixed(),
         ceilingHeight = data.ceilingHeight.toFixed(),
         floorFlat = data.floorFlat,

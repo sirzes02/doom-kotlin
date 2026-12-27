@@ -50,6 +50,10 @@ class BlockMap(
     /** The lines of the squares that a [path] goes through, in order. A long line can come more than once. */
     fun linesAlong(path: Path): Sequence<Line> = blocksAlong(path).flatMap { lines[it] }
 
+    /** The same with the things of each square, that come after its lines. */
+    fun obstaclesAlong(path: Path): Sequence<Obstacle> =
+        blocksAlong(path).flatMap { lines[it] + things[it].asReversed() }
+
     /** The end of P_PathTraverse: from square to square, through the side where the path leaves each one. */
     private fun blocksAlong(path: Path): Sequence<Int> = sequence {
         val fromX = path.x - left

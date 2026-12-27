@@ -33,13 +33,13 @@ class PathTest {
 
     @Test
     fun `finds the lines from the nearest one, once each`() {
-        assertEquals(listOf(step, level.lines[5]), crossings(fromX = 32, toX = 140).map { it.line })
-        assertEquals(listOf(level.lines[5], step), crossings(fromX = 140, toX = 32).map { it.line })
+        assertEquals(listOf(step, level.lines[5]), crossings(fromX = 32, toX = 140).map { it.obstacle })
+        assertEquals(listOf(level.lines[5], step), crossings(fromX = 140, toX = 32).map { it.obstacle })
     }
 
     @Test
     fun `leaves out what is farther than the end`() {
-        assertEquals(listOf(step), crossings(fromX = 32, toX = 100).map { it.line })
+        assertEquals(listOf(step), crossings(fromX = 32, toX = 100).map { it.obstacle })
         assertEquals(emptyList(), crossings(fromX = 8, toX = 40))
     }
 
@@ -71,5 +71,14 @@ class PathTest {
     fun `the length of a move is approximate`() {
         assertEquals(10.toFixed(), approximateLength((-10).toFixed(), Fixed.ZERO))
         assertEquals(5.toFixed() + (Fixed.ONE shr 1), approximateLength(3.toFixed(), (-4).toFixed()))
+    }
+
+    @Test
+    fun `also finds the things, among the lines`() {
+        val world = World(level)
+        val barrel = world.spawn(ThingType.BARREL, 80.toFixed(), 32.toFixed())
+        val found = level.obstacles(path(fromX = 32, dx = 108)).map { it.obstacle }
+
+        assertEquals(listOf(step, barrel, level.lines[5]), found)
     }
 }

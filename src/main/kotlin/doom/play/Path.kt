@@ -5,12 +5,22 @@ package doom.play
 import doom.math.Fixed
 import doom.math.toFixed
 
+/** What can be in the way of a path. */
+sealed interface Obstacle
+
 /** divline_t: a straight way that begins in ([x], [y]) and advances ([dx], [dy]). */
 class Path(val x: Fixed, val y: Fixed, val dx: Fixed, val dy: Fixed) {
     private val isLong = dx.absoluteValue > LONG || dy.absoluteValue > LONG
 
-    /** PIT_AddLineIntercepts: how far the [line] is, from 0 to 1 and beyond, or null if the path does not cross it. */
-    fun distanceTo(line: Line): Fixed? {
+    /** How far the [obstacle] is, from 0 to 1 and beyond, or null if the path does not cross it. */
+    fun distanceTo(obstacle: Obstacle): Fixed? =
+        when (obstacle) {
+            is Line -> distanceToLine(obstacle)
+            is Thing -> distanceToThing(obstacle)
+        }?.takeIf { it >= Fixed.ZERO }
+
+    /** PIT_AddLineIntercepts. */
+    private fun distanceToLine(line: Line): Fixed? {
         // Each one is exact where the other one is not
         val isCrossed =
             if (isLong) {
@@ -19,8 +29,22 @@ class Path(val x: Fixed, val y: Fixed, val dx: Fixed, val dy: Fixed) {
                 line.isBehind(x, y) != line.isBehind(x + dx, y + dy)
             }
 
-        return if (isCrossed) cut(line).takeIf { it >= Fixed.ZERO } else null
+        return if (isCrossed) cut(line.start.x, line.start.y, line.dx, line.dy) else null
     }
+
+    /** PIT_AddThingIntercepts: a thing is the diagonal of its square that is more across the path. */
+    private fun distanceToThing(thing: Thing): Fixed? {
+        val radius = thing.type.radius
+        val height = if ((dx.bits xor dy.bits) > 0) -radius else radius
+        val startX = thing.x - radius
+        val startY = thing.y - height
+
+        val isCrossed = isOnLeft(startX, startY) != isOnLeft(thing.x + radius, thing.y + height)
+        return if (isCrossed) cut(startX, startY, radius + radius, height + height) else null
+    }
+
+    /** P_DivlineSide. */
+    fun sideOf(pointX: Fixed, pointY: Fixed): LineSide = sideOf(pointX, pointY, x, y, dx, dy)
 
     /** P_PointOnDivlineSide: as the [isOnLeft] of the cuts of the map, but it loses other bits in the products. */
     private fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean {
@@ -35,12 +59,12 @@ class Path(val x: Fixed, val y: Fixed, val dx: Fixed, val dy: Fixed) {
         return (toY shr 8) * (dx shr 8) >= (dy shr 8) * (toX shr 8)
     }
 
-    /** P_InterceptVector: the part of the path that is before the [line]. */
-    private fun cut(line: Line): Fixed {
-        val divisor = (line.dy shr 8) * dx - (line.dx shr 8) * dy
+    /** P_InterceptVector: the part of the path that is before a line from ([fromX], [fromY]). */
+    internal fun cut(fromX: Fixed, fromY: Fixed, lineDx: Fixed, lineDy: Fixed): Fixed {
+        val divisor = (lineDy shr 8) * dx - (lineDx shr 8) * dy
         if (divisor == Fixed.ZERO) return Fixed.ZERO
 
-        return (((line.start.x - x) shr 8) * line.dy + ((y - line.start.y) shr 8) * line.dx) / divisor
+        return (((fromX - x) shr 8) * lineDy + ((y - fromY) shr 8) * lineDx) / divisor
     }
 
     private companion object {
@@ -48,23 +72,33 @@ class Path(val x: Fixed, val y: Fixed, val dx: Fixed, val dy: Fixed) {
     }
 }
 
-/** intercept_t: a [line] that a path crosses, and the part of the path that is before it. */
-class Crossing(val line: Line, val distance: Fixed)
+/** intercept_t: an [obstacle] that a path crosses, and the part of the path that is before it. */
+class Crossing<out T : Obstacle>(val obstacle: T, val distance: Fixed)
 
-/** P_PathTraverse: the lines between two points, from the nearest one. */
-fun Level.crossings(fromX: Fixed, fromY: Fixed, toX: Fixed, toY: Fixed): List<Crossing> {
+/** The beginning of P_PathTraverse: the path between two points. */
+fun Level.pathBetween(fromX: Fixed, fromY: Fixed, toX: Fixed, toY: Fixed): Path {
     val x = blockMap.awayFromEdgeX(fromX)
     val y = blockMap.awayFromEdgeY(fromY)
-    val path = Path(x, y, toX - x, toY - y)
+    return Path(x, y, toX - x, toY - y)
+}
 
-    return blockMap
-        .linesAlong(path)
+/** P_PathTraverse: the lines between two points, from the nearest one. */
+fun Level.crossings(fromX: Fixed, fromY: Fixed, toX: Fixed, toY: Fixed): List<Crossing<Line>> {
+    val path = pathBetween(fromX, fromY, toX, toY)
+    return path.crossingsOf(blockMap.linesAlong(path))
+}
+
+/** P_PathTraverse with PT_ADDTHINGS: the lines and the things, from the nearest one. */
+fun Level.obstacles(path: Path): List<Crossing<Obstacle>> = path.crossingsOf(blockMap.obstaclesAlong(path))
+
+/** P_TraverseIntercepts. */
+private fun <T : Obstacle> Path.crossingsOf(obstacles: Sequence<T>): List<Crossing<T>> =
+    obstacles
         .distinct()
-        .mapNotNull { line -> path.distanceTo(line)?.let { Crossing(line, it) } }
+        .mapNotNull { obstacle -> distanceTo(obstacle)?.let { Crossing(obstacle, it) } }
         .filter { it.distance <= Fixed.ONE }
         .sortedBy { it.distance }
         .toList()
-}
 
 /** P_AproxDistance: the length of a move, more or less. */
 fun approximateLength(dx: Fixed, dy: Fixed): Fixed {

@@ -20,7 +20,7 @@ class Thing(
     z: Fixed?,
     /** The number of the player that it looked for the last time. */
     var lastLook: Int,
-) : Thinker() {
+) : Thinker(), Obstacle {
     var x = x
         private set
 

@@ -27,6 +27,9 @@ class BspNode(
     /** R_PointOnSide: the half that holds the point. */
     fun childAt(pointX: Fixed, pointY: Fixed): BspPart = if (isOnLeft(pointX, pointY)) left else right
 
+    /** P_DivlineSide. */
+    fun sideOf(pointX: Fixed, pointY: Fixed): LineSide = sideOf(pointX, pointY, x, y, dx, dy)
+
     /** R_PointOnSide. */
     fun isOnLeft(pointX: Fixed, pointY: Fixed): Boolean = isOnLeft(pointX, pointY, x, y, dx, dy)
 }
@@ -50,4 +53,27 @@ internal fun isOnLeft(pointX: Fixed, pointY: Fixed, x: Fixed, y: Fixed, dx: Fixe
 
     // The direction loses its fraction, so the products fit
     return toY * Fixed(dx.toInt()) >= Fixed(dy.toInt()) * toX
+}
+
+enum class LineSide {
+    RIGHT,
+    LEFT,
+    ON,
+}
+
+/** P_DivlineSide: as [isOnLeft], but it tells when the point is on the line. It works with whole units. */
+internal fun sideOf(pointX: Fixed, pointY: Fixed, x: Fixed, y: Fixed, dx: Fixed, dy: Fixed): LineSide {
+    fun leftIf(isLeft: Boolean) = if (isLeft) LineSide.LEFT else LineSide.RIGHT
+
+    if (dx == Fixed.ZERO) {
+        return if (pointX == x) LineSide.ON else leftIf(if (pointX < x) dy > Fixed.ZERO else dy < Fixed.ZERO)
+    }
+    if (dy == Fixed.ZERO) {
+        // The original compares here x with y, and so does this: some things are seen or not because of it
+        return if (pointX == y) LineSide.ON else leftIf(if (pointY <= y) dx < Fixed.ZERO else dx > Fixed.ZERO)
+    }
+
+    val left = dy.toInt() * (pointX - x).toInt()
+    val right = (pointY - y).toInt() * dx.toInt()
+    return if (left == right) LineSide.ON else leftIf(right > left)
 }

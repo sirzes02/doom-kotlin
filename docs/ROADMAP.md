@@ -55,9 +55,10 @@ At the end: the game can be played.
 - [x] `d_think.h`, `p_tick`, `p_lights`, `p_mobj` (the states) → `doom.play` (`Thinkers`, `World`, `Lights`, `Thing`): abstract classes, `open`, `protected`, custom iterators
 - [x] `p_maputl`, `p_map` (where a thing fits), `p_setup` (the block map) → `doom.play` (`BlockMap`, `Movement`): `EnumSet`, higher-order functions, constructor parameters that become properties
 - [x] `p_mobj` (momentum, gravity), `p_map` (sliding), `p_maputl` (what a line crosses) → `doom.play` (`Momentum`, `Path`): `sequence` and `yield`, operations of `Sequence`, `infix` functions
-- [ ] `p_sight`, `p_map` (aiming, shots, explosions) → `doom.play`: class delegation
+- [x] `p_sight`, `p_map` (aiming, shots), `p_mobj` (smoke and blood) → `doom.play` (`Sight`, `Attack`, `Reject`): generics with `out`, guards in `when`, ranges of any type, local extensions
+- [ ] `p_inter` (damage and death), `p_map` (explosions) → `doom.play`: class delegation
 - [ ] `d_player.h`, `p_user`, `p_pspr`, `r_things` (the weapon), `r_draw` (shadows and colors of the players) → `doom.play`, `doom.render`: property delegates
-- [ ] `p_inter`, `p_enemy` → `doom.play`
+- [ ] `p_inter` (what is picked up), `p_enemy` → `doom.play`
 - [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights` (what the lines turn on and off), `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
 
 ## Phase 7: the game around it — building a DSL

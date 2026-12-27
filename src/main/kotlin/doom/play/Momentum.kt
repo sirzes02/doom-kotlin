@@ -89,7 +89,7 @@ private fun Thing.slide() {
         val rest = Fixed.ONE - wall.distance
         if (rest == Fixed.ZERO) return
 
-        turnAlong(wall.line, momentumX * rest, momentumY * rest)
+        turnAlong(wall.obstacle, momentumX * rest, momentumY * rest)
         if (tryMove(x + momentumX, y + momentumY)) return
     }
     moveByParts()
@@ -101,7 +101,7 @@ private fun Thing.moveByParts() {
 }
 
 /** The first thing that P_SlideMove does: looks ahead from the three corners that could hit. */
-private fun Thing.nearestWall(): Crossing? {
+private fun Thing.nearestWall(): Crossing<Line>? {
     val frontX = if (momentumX > Fixed.ZERO) type.radius else -type.radius
     val frontY = if (momentumY > Fixed.ZERO) type.radius else -type.radius
 
@@ -113,8 +113,8 @@ private fun Thing.nearestWall(): Crossing? {
         .minByOrNull { it.distance }
 }
 
-private fun Thing.wallFrom(fromX: Fixed, fromY: Fixed): Crossing? =
-    world.level.crossings(fromX, fromY, fromX + momentumX, fromY + momentumY).firstOrNull { isWall(it.line) }
+private fun Thing.wallFrom(fromX: Fixed, fromY: Fixed): Crossing<Line>? =
+    world.level.crossings(fromX, fromY, fromX + momentumX, fromY + momentumY).firstOrNull { isWall(it.obstacle) }
 
 /** PTR_SlideTraverse: if it cannot go to the other side of the [line]. */
 private fun Thing.isWall(line: Line): Boolean {

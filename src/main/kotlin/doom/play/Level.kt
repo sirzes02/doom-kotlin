@@ -15,12 +15,15 @@ class Level(
     val lines: List<Line>,
     val bsp: BspPart,
     val blockMap: BlockMap,
+    val reject: Reject,
 )
 
 class Vertex(val x: Fixed, val y: Fixed)
 
 /** An area with one floor and one ceiling. Both can move, and the light can change. */
 class Sector(
+    /** Its place in the map, for [Reject]. */
+    val number: Int,
     var floorHeight: Fixed,
     var ceilingHeight: Fixed,
     var floorFlat: String,
@@ -78,7 +81,7 @@ class Line(
     val tag: Int,
     val right: Side,
     val left: Side?,
-) {
+) : Obstacle {
     val dx = end.x - start.x
     val dy = end.y - start.y
 
@@ -94,6 +97,10 @@ class Line(
 
     fun has(flag: LineFlag): Boolean = flags and flag.bit != 0
 
+    /** The one behind it, or null if nothing goes through the line. */
+    val backSector: Sector?
+        get() = if (has(LineFlag.TWO_SIDED)) left?.sector else null
+
     /** getNextSector: the one on the other side of the line, if it can be crossed. */
     fun sectorAcross(sector: Sector): Sector? =
         when {
@@ -101,6 +108,9 @@ class Line(
             right.sector === sector -> left?.sector
             else -> right.sector
         }
+
+    /** P_DivlineSide. */
+    fun sideOf(x: Fixed, y: Fixed): LineSide = sideOf(x, y, start.x, start.y, dx, dy)
 
     /** P_BoxOnLineSide: if [box] has a part on each side of the line, that here has no ends. */
     fun isCrossedBy(box: BoundingBox): Boolean =
