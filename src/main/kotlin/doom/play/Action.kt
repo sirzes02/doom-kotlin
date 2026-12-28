@@ -89,7 +89,7 @@ enum class Action {
 /** The damage of a barrel or a rocket in the center of the explosion. */
 private const val BLAST_POWER = 128
 
-/** Does the [action] of a state. Those that are missing come with the doors, the exits and the last boss. */
+/** Does the [action] of a state. Those of the weapons are not here: they are in [Arsenal]. */
 internal fun Thing.act(action: Action) {
     when (action) {
         // A_Explode: to blame is the one that hit the barrel before, if it did not break with the first hit
@@ -173,6 +173,22 @@ internal fun Thing.act(action: Action) {
         Action.START_FIRE -> crackle(Sound.FLAMST)
         Action.FIRE_CRACKLE -> crackle(Sound.FLAME)
         Action.FIRE -> burnBeforeEnemy()
+
+        // The bosses
+        Action.BOSS_DEATH -> dieAsBoss()
+        Action.KEEN_DIE -> dieAsKeen()
+        Action.BRAIN_AWAKE -> world.findCubeTargets()
+        Action.BRAIN_SPIT -> throwCube()
+        Action.SPAWN_SOUND -> {
+            cry(Sound.BOSCUB)
+            hatch()
+        }
+
+        Action.SPAWN_FLY -> hatch()
+        Action.BRAIN_PAIN -> world.onSound(Sound.BOSPN, null)
+        Action.BRAIN_SCREAM -> blowUpWall()
+        Action.BRAIN_EXPLODE -> blowUpAgain()
+        Action.BRAIN_DIE -> world.complete()
 
         else -> {}
     }

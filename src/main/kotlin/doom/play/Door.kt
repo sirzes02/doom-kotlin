@@ -182,14 +182,18 @@ internal fun World.openByHand(line: Line, user: Thing) {
 internal fun Thing.moveDoors(line: Line, type: DoorType): Boolean {
     if (type.lock != null && !canOpen(type.lock)) return false
 
-    return world.startTagged(line) { sector ->
-        val door = world.addDoor(sector, type)
+    return world.moveDoors(line.tag, type)
+}
+
+/** EV_DoDoor: the same for a [tag], without looking at the lock. */
+internal fun World.moveDoors(tag: Int, type: DoorType): Boolean =
+    startTagged(tag) { sector ->
+        val door = addDoor(sector, type)
         when {
-            door.phase == DoorPhase.Closing -> world.onSound(type.closingSound, sector)
-            !door.isOpen -> world.onSound(type.openingSound, sector)
+            door.phase == DoorPhase.Closing -> onSound(type.closingSound, sector)
+            !door.isOpen -> onSound(type.openingSound, sector)
         }
     }
-}
 
 /** Only the players have keys. Without the right one, they complain. */
 private fun Thing.canOpen(lock: Lock): Boolean {

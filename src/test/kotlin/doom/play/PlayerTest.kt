@@ -282,4 +282,14 @@ class PlayerTest {
         assertEquals(1, player.secrets)
         assertEquals(0, world.level.sectors.first().special)
     }
+
+    @Test
+    fun `the first episode ends with the player almost dead`() {
+        assertEquals(20, damageOf(special = 11))
+        assertFalse(world.isCompleted)
+
+        thing.health = 30
+        damageOf(special = 11)
+        assertTrue(world.isCompleted)
+    }
 }

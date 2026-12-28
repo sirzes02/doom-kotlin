@@ -67,7 +67,7 @@ At the end: the game can be played.
 - [x] `p_plats`, `p_doors` (those with a tag), `p_switch`, `p_spec` (what the lines turn on when they are crossed, used or shot) → `doom.play` (`Platform`, `Switch`, `LineAction`): function types with receiver as data, `buildMap`, local functions with default values, `copy`, an `enum` whose values hold objects
 - [x] `p_floor`, `p_ceilng`, `p_spec` (the donut) → `doom.play` (`Floor`, `Ceiling`, `SectorMover`): `inline` functions with `reified` types, lambdas that remember, `final override`, lambdas with receiver as parameters
 - [x] `p_telept`, `p_lights` (what the lines turn on), `p_spec` (animations, walls that move, floors that hurt, secrets) → `doom.play` (`Teleport`, `ScrollingWall`), `doom.render` (`Cycles`): `typealias`, `operator` overloads, sublists as views, `firstNotNullOfOrNull`
-- [ ] `p_enemy` (the last boss, the death of the bosses) → `doom.play`
+- [x] `p_enemy` (the last boss, the death of the bosses) → `doom.play` (`LastBoss`, `BossDeath`): iterators without end with `iterator`, pairs as keys of a map, `when` with ranges, progressions with `step`
 
 ## Phase 7: the game around it — building a DSL
 

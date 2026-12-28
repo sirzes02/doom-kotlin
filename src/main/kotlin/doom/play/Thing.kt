@@ -128,8 +128,8 @@ class Thing(
     }
 
     /** So that those that start together do not change all at once. */
-    internal fun varyTics() {
-        tics = maxOf(1, tics - (world.random.next() and 3))
+    internal fun varyTics(mask: Int = 3) {
+        tics = maxOf(1, tics - (world.random.next() and mask))
     }
 
     /** P_RemoveMobj. */

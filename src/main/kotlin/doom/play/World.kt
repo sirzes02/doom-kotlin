@@ -32,6 +32,13 @@ class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE)
     /** tmthing, tmfloorz, floatok...: the last place where somebody wanted to be. */
     internal var lastSpot: Spot? = null
 
+    /** If the level is over. Nobody goes to the next one yet. */
+    var isCompleted = false
+        private set
+
+    /** braintargets and braintargeton: where the last boss will throw its cubes. */
+    internal var cubeTargets: Iterator<Thing> = emptyList<Thing>().iterator()
+
     /** S_StartSound: what to do with each sound, and where it comes from: from everywhere if it is null. */
     var onSound: (Sound, SoundSource?) -> Unit = { _, _ -> }
 
@@ -40,6 +47,11 @@ class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE)
         player?.think()
         thinkers.run()
         time++
+    }
+
+    /** G_ExitLevel. */
+    internal fun complete() {
+        isCompleted = true
     }
 
     /** P_SpawnPlayer. */

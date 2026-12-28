@@ -37,6 +37,9 @@ private const val SAW_PULL = 100
 /** The tics that it cannot walk after a teleport. */
 private const val DIZZY_TICS = 18
 
+/** With this health, the floor where the first episode ends has done its work. */
+private const val LAST_HEALTH = 10
+
 /** The most that damagecount can be. */
 private const val MAX_PAIN = 100
 
@@ -159,8 +162,12 @@ class Player(val thing: Thing) {
             7 -> if (!hasSuit) burn(5)
             // Here the suit leaks
             4, 16 -> if (!hasSuit || thing.world.random.next() < 5) burn(20)
-            // The end of the first episode. The exit is missing
-            11 -> burn(20)
+            // The end of the first episode
+            11 -> {
+                burn(20)
+                if (thing.health <= LAST_HEALTH) thing.world.complete()
+            }
+
             9 -> {
                 secrets++
                 sector.special = 0

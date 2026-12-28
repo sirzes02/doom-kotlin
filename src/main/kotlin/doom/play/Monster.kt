@@ -35,7 +35,7 @@ private fun Thing.hearsSomebody(): Boolean {
 }
 
 /** P_LookForPlayers: goes after the player if it sees it. If not [isAllAround], only before it, or very near. */
-private fun Thing.findPlayer(isAllAround: Boolean): Boolean {
+internal fun Thing.findPlayer(isAllAround: Boolean): Boolean {
     // The original takes turns between four players. If it is that of the second one, the first look is lost
     val isLate = lastLook == 1
     lastLook = 0

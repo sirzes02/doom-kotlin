@@ -150,12 +150,15 @@ internal fun Sector.highestCeilingAround(): Fixed = (neighbors.map { it.ceilingH
 internal fun Sector.nextFloorAbove(): Fixed =
     neighbors.map { it.floorHeight }.filter { it > floorHeight }.take(MAX_HIGHER_FLOORS).minOrNull() ?: floorHeight
 
-/** P_FindSectorFromLineTag: does the [action] with the still sectors that a [line] moves. Tells if there is any. */
-internal fun World.startTagged(line: Line, action: (Sector) -> Unit): Boolean {
+/** Does the [action] with the still sectors that a [line] moves. Tells if there is any. */
+internal fun World.startTagged(line: Line, action: (Sector) -> Unit): Boolean = startTagged(line.tag, action)
+
+/** P_FindSectorFromLineTag: the same for a [tag], because the bosses do not have a line. */
+internal fun World.startTagged(tag: Int, action: (Sector) -> Unit): Boolean {
     var isAnyStarted = false
     for (sector in level.sectors) {
         // It is looked at here, and not before: one can begin to move because of another
-        if (sector.tag != line.tag || sector.mover != null) continue
+        if (sector.tag != tag || sector.mover != null) continue
         action(sector)
         isAnyStarted = true
     }
