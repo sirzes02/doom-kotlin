@@ -2,6 +2,8 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
+import doom.sound.Sound
+
 /**
  * What a thing or a weapon does when it enters a state.
  *
@@ -87,7 +89,7 @@ enum class Action {
 /** The damage of a barrel or a rocket in the center of the explosion. */
 private const val BLAST_POWER = 128
 
-/** Does the [action] of a state. Those that are missing come with the sounds and the monsters. */
+/** Does the [action] of a state. Those that are missing come with the sounds, the doors and DOOM II. */
 internal fun Thing.act(action: Action) {
     when (action) {
         // A_Explode: to blame is the one that hit the barrel before, if it did not break with the first hit
@@ -95,6 +97,53 @@ internal fun Thing.act(action: Action) {
         // A_Fall: from now on, the others can walk over it
         Action.FALL -> flags -= ThingFlag.SOLID
         Action.BFG_SPRAY -> spray()
+
+        Action.LOOK -> look()
+        Action.CHASE -> chase()
+        Action.HOOF -> walkWith(Sound.HOOF)
+        Action.METAL -> walkWith(Sound.METAL)
+        Action.PAIN -> type.painSound?.let { cry(it) }
+        Action.SCREAM -> shout(type.deathSound)
+        Action.X_SCREAM -> cry(Sound.SLOP)
+        Action.PLAYER_SCREAM -> cry(Sound.PLDETH)
+
+        Action.FACE_TARGET -> faceTarget()
+        Action.POS_ATTACK -> fireBullets(1, Sound.PISTOL)
+        Action.SPOS_ATTACK -> fireBullets(3, Sound.SHOTGN)
+        Action.CPOS_ATTACK -> fireBullets(1, Sound.SHOTGN)
+        Action.CPOS_REFIRE -> refire(chance = 40)
+        Action.SPID_REFIRE -> refire(chance = 10)
+        Action.SKULL_ATTACK -> throwItself()
+        Action.SARG_ATTACK -> {
+            faceTarget()
+            claw(sides = 10, points = 4)
+        }
+
+        Action.TROOP_ATTACK -> {
+            faceTarget()
+            if (!claw(sides = 8, points = 3, Sound.CLAW)) throwAtTarget(ThingType.TROOP_SHOT)
+        }
+
+        Action.HEAD_ATTACK -> {
+            faceTarget()
+            if (!claw(sides = 6, points = 10)) throwAtTarget(ThingType.HEAD_SHOT)
+        }
+
+        // The barons do not look at their enemy
+        Action.BRUIS_ATTACK ->
+            if (!claw(sides = 8, points = 10, Sound.CLAW)) throwAtTarget(ThingType.BRUISER_SHOT)
+
+        Action.CYBER_ATTACK -> {
+            faceTarget()
+            throwAtTarget(ThingType.ROCKET)
+        }
+
         else -> {}
     }
+}
+
+/** A_Hoof and A_Metal: the steps of the big ones are heard. */
+private fun Thing.walkWith(sound: Sound) {
+    cry(sound)
+    chase()
 }

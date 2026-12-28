@@ -228,12 +228,13 @@ class Arsenal(private val player: Player) {
     private fun isWorthChoosing(weapon: Weapon): Boolean =
         weapon.ammo == null || this[weapon.ammo] > if (weapon.shotCost == 1) 0 else weapon.shotCost
 
-    /** P_FireWeapon. The noise that wakes up the monsters comes with them. */
+    /** P_FireWeapon: the shot also wakes up the monsters. */
     private fun fire() {
         if (!checkAmmo()) return
 
         thing.enter(State.PLAY_ATK1)
         gun.enter(current.attackState)
+        thing.alertMonsters()
     }
 
     /** What a weapon does when it enters a state. */
@@ -242,7 +243,7 @@ class Arsenal(private val player: Player) {
             Action.WEAPON_READY -> beReady()
             Action.LOWER -> lower()
             Action.RAISE -> raise()
-            Action.REFIRE -> refire()
+            Action.REFIRE, Action.CLOSE_SHOTGUN2 -> refire()
             Action.CHECK_RELOAD -> checkAmmo()
             Action.GUN_FLASH -> showShot()
             Action.PUNCH -> punch()

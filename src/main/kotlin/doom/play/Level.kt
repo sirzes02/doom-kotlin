@@ -35,6 +35,10 @@ class Sector(
     /** The lines around it. They need the sectors to exist first, so [buildLevel] sets this at the end. */
     lateinit var lines: List<Line>
 
+    /** soundtarget: who made the last noise that was heard here. */
+    var noisyThing: Thing? = null
+        internal set
+
     /** What stands in it now. */
     val things = mutableListOf<Thing>()
 }

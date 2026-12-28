@@ -1,5 +1,5 @@
-// Ported from linuxdoom-1.10/p_mobj.c (P_SpawnPlayerMissile, P_CheckMissileSpawn, P_ExplodeMissile), p_map.c
-// (PIT_CheckThing) and p_pspr.c (A_BFGSpray)
+// Ported from linuxdoom-1.10/p_mobj.c (P_SpawnPlayerMissile, P_SpawnMissile, P_CheckMissileSpawn,
+// P_ExplodeMissile), p_map.c (PIT_CheckThing) and p_pspr.c (A_BFGSpray)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
@@ -23,21 +23,29 @@ private const val SPRAY_DICE = 15
 /** P_SpawnPlayerMissile: shoots a missile of a [type] straight ahead, or to what is almost there. */
 internal fun Thing.launch(type: ThingType) {
     val aim = findAim()
-    val direction = aim?.angle ?: angle
-    val speed = type.speed.toFixed()
+    val slope = aim?.slope ?: Fixed.ZERO
 
-    world.spawn(type, x, y, z + LAUNCH_HEIGHT).apply {
-        target = this@launch
-        angle = direction
-        momentumX = speed * direction.cos
-        momentumY = speed * direction.sin
-        momentumZ = speed * (aim?.slope ?: Fixed.ZERO)
-        takeOff()
-    }
+    world.spawn(type, x, y, z + LAUNCH_HEIGHT).takeOff(this, aim?.angle ?: angle, type.speed.toFixed() * slope)
+}
+
+/** P_SpawnMissile: a monster shoots a missile of a [type] to its [enemy], without looking at what is between them. */
+internal fun Thing.launchAt(enemy: Thing, type: ThingType): Thing {
+    val missile = world.spawn(type, x, y, z + LAUNCH_HEIGHT)
+    // It is hard to aim at a shadow
+    val error = if (ThingFlag.SHADOW in enemy.flags) deviation(20) else Angle.ZERO
+    val rise = (enemy.z - z).perTic(distanceTo(enemy), type.speed.toFixed())
+
+    missile.takeOff(this, angleTo(enemy) + error, rise)
+    return missile
 }
 
 /** P_CheckMissileSpawn: something can be so near that the missile explodes before it flies. */
-private fun Thing.takeOff() {
+private fun Thing.takeOff(shooter: Thing, direction: Angle, rise: Fixed) {
+    target = shooter
+    angle = direction
+    momentumX = type.speed.toFixed() * direction.cos
+    momentumY = type.speed.toFixed() * direction.sin
+    momentumZ = rise
     varyTics()
     advanceHalf()
 

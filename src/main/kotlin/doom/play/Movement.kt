@@ -10,6 +10,9 @@ import doom.render.SKY_FLAT
 /** The highest step that can be climbed, and the deepest one that a monster dares to go down. */
 internal val MAX_STEP = 24.toFixed()
 
+/** What makes a thing more than a decoration. */
+private val TANGIBLE = setOf(ThingFlag.SOLID, ThingFlag.SPECIAL, ThingFlag.SHOOTABLE)
+
 /** What a thing would find in ([x], [y]). The original leaves it in global variables: tmfloorz, tmceilingz... */
 class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
     /** If there is a wall or a solid thing. Then what follows can be incomplete. */
@@ -63,6 +66,7 @@ class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
 
 /** P_CheckPosition: what the thing would find with its center in ([x], [y]). It does not move it. */
 fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
+    world.mover = this
     val level = world.level
     val spot = Spot(x, y, level.bsp.subSectorAt(x, y).sector)
     if (ThingFlag.NO_CLIP in flags) return spot
@@ -96,7 +100,12 @@ private fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
 }
 
 private fun Thing.stopsAt(other: Thing): Boolean =
-    if (ThingFlag.MISSILE in flags) isStoppedBy(other) else ThingFlag.SOLID in other.flags
+    when {
+        // A flying skull even hits the items
+        ThingFlag.SKULL_FLY in flags -> other.flags.any { it in TANGIBLE }
+        ThingFlag.MISSILE in flags -> isStoppedBy(other)
+        else -> ThingFlag.SOLID in other.flags
+    }
 
 /** Some lines stop the things although there is a hole. The missiles go through them. */
 private fun Thing.stopsAt(line: Line): Boolean =

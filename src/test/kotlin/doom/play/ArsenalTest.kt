@@ -29,7 +29,9 @@ class ArsenalTest {
         repeat(tics) { world.tick() }
     }
 
-    private fun spawnMonster(x: Int) = world.spawn(ThingType.SERGEANT, x.toFixed(), 32.toFixed())
+    /** One that does not see the player. */
+    private fun spawnMonster(x: Int) =
+        world.spawn(ThingType.SERGEANT, x.toFixed(), 32.toFixed()).also { it.tics = FOREVER }
 
     private fun puffs() = world.thinkers.filterIsInstance<Thing>().filter { it.type == ThingType.PUFF }
 
@@ -145,6 +147,18 @@ class ArsenalTest {
         // The chaingun shoots at once, and two bullets each time
         assertEquals(2, hitsOf(Weapon.CHAINGUN, tics = 4))
         assertEquals(48, arsenal[Ammo.CLIP])
+    }
+
+    @Test
+    fun `the double barrel can shoot again as soon as it is closed`() {
+        arsenal[Ammo.SHELL] = 10
+        order(Command(), tics = changeTics)
+        take(Weapon.SUPER_SHOTGUN)
+
+        val seen = List(100) { gun.also { order(Command(isShooting = true)) }.state }
+        assertTrue(State.DSGUN8 in seen)
+        // It does not get to the end of its states
+        assertFalse(State.DSGUN10 in seen)
     }
 
     @Test

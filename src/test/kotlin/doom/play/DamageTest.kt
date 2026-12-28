@@ -81,7 +81,8 @@ class DamageTest {
         val [inPain, awake] = monsters.partition { ThingFlag.JUST_HIT in it.flags }
 
         assertTrue(inPain.isNotEmpty() && inPain.all { it.state == State.POSS_PAIN || it.state == State.POSS_RUN1 })
-        assertTrue(awake.all { it.state == State.POSS_RUN1 })
+        // These are already on their way, or shoot back
+        assertTrue(awake.none { it.state == State.POSS_STND || it.state == State.POSS_PAIN })
     }
 
     @Test

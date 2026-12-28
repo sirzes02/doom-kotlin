@@ -68,6 +68,14 @@ class Thing(
     /** The tics that it waits before it attacks. */
     var reactionTime = type.reactionTime
 
+    /** movedir: where it walks to, or null if it cannot go anywhere. */
+    var direction: Direction? = Direction.EAST
+        internal set
+
+    /** movecount: the steps that it takes before it looks for another way. */
+    var stepsLeft = 0
+        internal set
+
     /** The things of its square of the map, if it is in one. */
     private var block: MutableList<Thing>? = null
 
@@ -83,7 +91,7 @@ class Thing(
 
     /** P_MobjThinker: first it moves, and then it goes on with its states. */
     override fun think() {
-        if (momentumX != Fixed.ZERO || momentumY != Fixed.ZERO) moveAlong()
+        if (momentumX != Fixed.ZERO || momentumY != Fixed.ZERO || ThingFlag.SKULL_FLY in flags) moveAlong()
         // A missile that gets to the sky
         if (isRemoved) return
         if (z != floorZ || momentumZ != Fixed.ZERO) riseOrFall()
@@ -159,8 +167,9 @@ fun World.spawn(type: ThingType, x: Fixed, y: Fixed, z: Fixed? = null): Thing =
 /** The type of the thing that marks where the first player starts. */
 const val PLAYER_1_START = 1
 
-/** The bits of the options of a thing: in which skills it appears, and if it is only for games with more players. */
+/** The bits of the options of a thing: its skills, if it waits in ambush, and if it is only for more players. */
 private const val MEDIUM_SKILL = 2
+private const val AMBUSH = 8
 private const val MULTIPLAYER = 16
 
 /** P_SpawnMapThing: puts the things of the map in the level, for a single player and the medium skill. */
@@ -176,6 +185,7 @@ fun World.placeThings() {
 
         val thing = spawn(type, x.toFixed(), y.toFixed())
         thing.angle = Angle.ofDegrees(angle)
+        if (options and AMBUSH != 0) thing.flags += ThingFlag.AMBUSH
         // So that those of a type do not move all at once
         if (thing.tics > 0) thing.tics = 1 + random.next() % thing.tics
     }

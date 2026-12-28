@@ -17,9 +17,15 @@ import java.nio.ByteOrder
 /**
  * Two square rooms, side by side, with a line between them that can be crossed.
  *
- * [grating] is the texture that hangs over that line, a dash for none, and [ceiling] the flat of both ceilings.
+ * [grating] is the texture that hangs over that line, a dash for none, [ceiling] the flat of both ceilings, and
+ * [middleFlags] the flags of that line.
  */
-fun twoRooms(things: List<MapThing> = emptyList(), grating: String = "-", ceiling: String = "CEILING"): MapData {
+fun twoRooms(
+    things: List<MapThing> = emptyList(),
+    grating: String = "-",
+    ceiling: String = "CEILING",
+    middleFlags: Int = 4,
+): MapData {
     val box = MapBox(top = 64, bottom = 0, left = 0, right = 128)
     val empty = Lump("EMPTY", ByteBuffer.allocate(0))
 
@@ -37,7 +43,7 @@ fun twoRooms(things: List<MapThing> = emptyList(), grating: String = "-", ceilin
                 wall(0, 1, side = 0),
                 wall(1, 2, side = 0),
                 wall(3, 0, side = 0),
-                MapLine(start = 2, end = 3, flags = 4, special = 0, tag = 0, right = 2, left = 3),
+                MapLine(start = 2, end = 3, middleFlags, special = 0, tag = 0, right = 2, left = 3),
                 wall(2, 5, side = 1),
                 wall(5, 4, side = 1),
                 wall(4, 3, side = 1),

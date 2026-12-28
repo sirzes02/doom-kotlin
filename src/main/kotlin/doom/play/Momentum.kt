@@ -32,8 +32,11 @@ fun Thing.push(angle: Angle, force: Fixed) {
     momentumY += force * angle.sin
 }
 
-/** P_XYMovement. The skulls, that do something else when they hit, come with the monsters. */
+/** P_XYMovement. */
 internal fun Thing.moveAlong() {
+    // Only a skull comes here without momentum, when something stopped it
+    if (momentumX == Fixed.ZERO && momentumY == Fixed.ZERO) return endFlight()
+
     momentumX = momentumX.coerceIn(-MAX_SPEED, MAX_SPEED)
     momentumY = momentumY.coerceIn(-MAX_SPEED, MAX_SPEED)
 
@@ -49,7 +52,9 @@ internal fun Thing.moveAlong() {
 
         val spot = spotAt(x + stepX, y + stepY)
         if (!tryMove(spot)) {
+            val victim = spot.thing
             when {
+                ThingFlag.SKULL_FLY in flags && victim != null -> slam(victim)
                 type == ThingType.PLAYER -> slide()
                 ThingFlag.MISSILE !in flags -> stop()
                 spot.isUnderSky -> return remove()
@@ -58,7 +63,8 @@ internal fun Thing.moveAlong() {
         }
     } while (leftX != Fixed.ZERO || leftY != Fixed.ZERO)
 
-    if (z <= floorZ && !isSlidingOff && ThingFlag.MISSILE !in flags) slowDown()
+    val isFlying = ThingFlag.MISSILE in flags || ThingFlag.SKULL_FLY in flags
+    if (z <= floorZ && !isSlidingOff && !isFlying) slowDown()
 }
 
 /** If it is a corpse with a part of it over a step, that goes on until it falls. */
@@ -92,13 +98,26 @@ private fun Thing.slowDown() {
 private val Thing.canBurst: Boolean
     get() = ThingFlag.MISSILE in flags && ThingFlag.NO_CLIP !in flags
 
+/** The part of P_ZMovement for those who float: they go to the height of their enemy when they are near. */
+private fun Thing.floatTo(enemy: Thing) {
+    val rise = enemy.z + (height shr 1) - z
+    if (distanceTo(enemy) >= Fixed(rise.absoluteValue.bits * 3)) return
+
+    z += if (rise < Fixed.ZERO) -FLOAT_SPEED else FLOAT_SPEED
+}
+
 /** P_ZMovement: falls until the floor, and does not go through the ceiling. */
 internal fun Thing.riseOrFall() {
     if (z < floorZ) player?.climb(floorZ - z)
     z += momentumZ
 
+    val isSkullFlying = ThingFlag.SKULL_FLY in flags
+    if (ThingFlag.FLOAT in flags && ThingFlag.IN_FLOAT !in flags && !isSkullFlying) target?.let { floatTo(it) }
+
     if (z <= floorZ) {
         z = floorZ
+        // It bounces
+        if (isSkullFlying) momentumZ = -momentumZ
         if (momentumZ < -HARD_LANDING) player?.land(momentumZ)
         momentumZ = maxOf(momentumZ, Fixed.ZERO)
         if (canBurst) return burst()
@@ -110,6 +129,7 @@ internal fun Thing.riseOrFall() {
     if (z + height > ceilingZ) {
         z = ceilingZ - height
         momentumZ = minOf(momentumZ, Fixed.ZERO)
+        if (isSkullFlying) momentumZ = -momentumZ
         if (canBurst) burst()
     }
 }

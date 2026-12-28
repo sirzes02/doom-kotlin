@@ -5,6 +5,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.Random
+import doom.sound.Sound
 
 /** A level while it is played: what changes in it. In the original these are global variables. */
 class World(val level: Level) {
@@ -20,6 +21,12 @@ class World(val level: Level) {
     /** leveltime: the tics since it began. */
     var time = 0
         private set
+
+    /** tmthing: the last one that looked for a place to move to. */
+    internal var mover: Thing? = null
+
+    /** S_StartSound: what to do with each sound, that comes from a thing, or from everywhere if it is null. */
+    var onSound: (Sound, Thing?) -> Unit = { _, _ -> }
 
     /** P_Ticker: moves everything one tic. */
     fun tick() {
