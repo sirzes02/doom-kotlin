@@ -35,7 +35,7 @@ private const val DEFAULT_IWAD = "wads/doom1.wad"
 /** Where Enter leads from the title, until there are menus. */
 private const val FIRST_MAP = "E1M1"
 
-/** While it is held, the player goes through the walls: the doors do not open yet. */
+/** While it is held, the player goes through the walls: the switches do not work yet. */
 private val GHOST_KEY = Key('n')
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */

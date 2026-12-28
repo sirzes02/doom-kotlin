@@ -149,9 +149,11 @@ private fun Thing.step(): Boolean {
         flags += ThingFlag.IN_FLOAT
         return true
     }
-    // Here it will open the doors
-    if (last.specialLines.isNotEmpty()) direction = null
-    return false
+    if (last.specialLines.isEmpty()) return false
+
+    // It waits while the doors that it touches open. All of them, so not with any()
+    direction = null
+    return last.specialLines.asReversed().count { use(it) } > 0
 }
 
 /** P_TryWalk: if it can take a step that way, it will go on for some more. */

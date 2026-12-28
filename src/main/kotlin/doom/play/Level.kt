@@ -20,6 +20,9 @@ class Level(
 
 class Vertex(val x: Fixed, val y: Fixed)
 
+/** Where a sound comes from. A sector sounds in its middle. */
+sealed interface SoundSource
+
 /** An area with one floor and one ceiling. Both can move, and the light can change. */
 class Sector(
     /** Its place in the map, for [Reject]. */
@@ -31,9 +34,20 @@ class Sector(
     var light: Int,
     var special: Int,
     val tag: Int,
-) {
+) : SoundSource {
     /** The lines around it. They need the sectors to exist first, so [buildLevel] sets this at the end. */
     lateinit var lines: List<Line>
+
+    /** The smallest box that holds all its lines. */
+    val box by lazy {
+        lines.fold(BoundingBox.EMPTY) { box, line ->
+            box.including(line.start.x, line.start.y).including(line.end.x, line.end.y)
+        }
+    }
+
+    /** specialdata: what moves its floor or its ceiling now. */
+    var mover: Thinker? = null
+        internal set
 
     /** soundtarget: who made the last noise that was heard here. */
     var noisyThing: Thing? = null

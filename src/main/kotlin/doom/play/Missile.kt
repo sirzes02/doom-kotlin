@@ -48,7 +48,7 @@ private fun Thing.takeOff(shooter: Thing, direction: Angle, rise: Fixed) {
     advanceHalf()
 
     val spot = spotAt(x, y)
-    if (!tryMove(spot)) crash(spot)
+    if (!tryMove(spot)) burst()
 }
 
 /** Goes on in another [direction], with the speed of its type. */
@@ -67,14 +67,12 @@ internal fun Thing.isStoppedBy(other: Thing): Boolean =
         else -> ThingFlag.SOLID in other.flags || ThingFlag.SHOOTABLE in other.flags
     }
 
-/** A missile could not get to a [spot]: hurts who is there, and explodes. */
-internal fun Thing.crash(spot: Spot) {
-    val victim = spot.thing
-    if (victim != null && ThingFlag.SHOOTABLE in victim.flags && !respects(victim)) {
-        val damage = (world.random.next() % 8 + 1) * type.damage
-        victim.hurt(damage, inflictor = this, source = target)
-    }
-    burst()
+/** The end of the part of PIT_CheckThing for the missiles: hurts the [victim] that is in its way. */
+internal fun Thing.strike(victim: Thing) {
+    if (ThingFlag.SHOOTABLE !in victim.flags || respects(victim)) return
+
+    val damage = (world.random.next() % 8 + 1) * type.damage
+    victim.hurt(damage, inflictor = this, source = target)
 }
 
 /** The missile of a monster does nothing to those of its kind. Those of the players do. */

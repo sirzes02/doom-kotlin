@@ -75,9 +75,9 @@ fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
     world.lastSpot = spot
     if (ThingFlag.NO_CLIP in flags) return spot
 
-    val box = BoundingBox.around(x, y, type.radius)
+    val box = BoundingBox.around(x, y, radius)
     level.blockMap.forEachThingNear(box) { other ->
-        if (other === this || !other.isTouchedFrom(x, y, type.radius)) return@forEachThingNear
+        if (other === this || !other.isTouchedFrom(x, y, radius)) return@forEachThingNear
 
         if (ThingFlag.PICKUP in flags && ThingFlag.SPECIAL in other.flags) spot.add(other)
         if (stopsAt(other)) {
@@ -99,7 +99,7 @@ fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
 
 /** If a thing in ([x], [y]) would touch this one. They are squares that do not turn, and their height is ignored. */
 private fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
-    val distance = type.radius + radius
+    val distance = this.radius + radius
     return (this.x - x).absoluteValue < distance && (this.y - y).absoluteValue < distance
 }
 
@@ -122,12 +122,22 @@ fun Thing.tryMove(x: Fixed, y: Fixed): Boolean = tryMove(spotAt(x, y))
 /** The same with what [spotAt] found, for those that also want to know why they do not fit. */
 internal fun Thing.tryMove(spot: Spot): Boolean {
     // Even if it does not fit, as in the original
-    for (item in spot.items) player?.touch(item)
-    if (ThingFlag.SKULL_FLY in flags) spot.thing?.let { slam(it) }
+    meet(spot)
     if (spot.isBlocked || !fitsIn(spot)) return false
 
     moveTo(spot.x, spot.y, spot.floor, spot.ceiling)
     return true
+}
+
+/** The part of PIT_CheckThing that does something to what is in the [spot]. */
+internal fun Thing.meet(spot: Spot) {
+    for (item in spot.items) player?.touch(item)
+
+    val other = spot.thing ?: return
+    when {
+        ThingFlag.SKULL_FLY in flags -> slam(other)
+        ThingFlag.MISSILE in flags -> strike(other)
+    }
 }
 
 private fun Thing.fitsIn(spot: Spot): Boolean =

@@ -75,6 +75,9 @@ class Player(val thing: Thing) {
 
     private var isOnFloor = true
 
+    /** usedown: it uses something only once each time that the key is pressed. */
+    private var wasUsing = true
+
     /** damagecount: how red the screen is. */
     var pain: Int by Clamped(0, 0..MAX_PAIN)
         private set
@@ -102,7 +105,7 @@ class Player(val thing: Thing) {
     /** The last one, because it uses what is above. */
     val arsenal = Arsenal(this)
 
-    /** P_PlayerThink. The doors and the special floors are missing. */
+    /** P_PlayerThink. The special floors are missing. */
     fun think() {
         if (ThingFlag.JUST_ATTACKED in thing.flags) {
             command = command.copy(forward = SAW_PULL, side = 0, turn = 0)
@@ -114,6 +117,8 @@ class Player(val thing: Thing) {
         if (thing.reactionTime > 0) thing.reactionTime-- else walk()
         moveEyes()
         command.weapon?.let { arsenal.choose(it) }
+        if (command.isUsing && !wasUsing) thing.useLineAhead()
+        wasUsing = command.isUsing
         arsenal.tick()
 
         powers.tick()

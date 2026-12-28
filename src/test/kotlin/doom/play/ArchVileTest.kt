@@ -19,7 +19,7 @@ class ArchVileTest {
     private val world = World(buildLevel(twoRooms()))
     private val prey = world.spawnPlayer(20.toFixed(), 32.toFixed(), Angle.ZERO).thing
     private val vile = world.spawn(ThingType.VILE, 100.toFixed(), 32.toFixed()).also { it.target = prey }
-    private val heard = mutableListOf<Pair<Sound, Thing?>>()
+    private val heard = mutableListOf<Pair<Sound, SoundSource?>>()
 
     init {
         world.onSound = { sound, thing -> heard += sound to thing }
@@ -48,7 +48,7 @@ class ArchVileTest {
         assertEquals(State.VILE_HEAL1, vile.state)
         assertSame(prey, vile.target)
         assertEquals(vile.angleTo(corpse), vile.angle)
-        assertEquals(listOf<Pair<Sound, Thing?>>(Sound.SLOP to corpse), heard)
+        assertEquals(listOf<Pair<Sound, SoundSource?>>(Sound.SLOP to corpse), heard)
 
         assertEquals(State.TROO_RAISE1, corpse.state)
         assertEquals(60, corpse.health)

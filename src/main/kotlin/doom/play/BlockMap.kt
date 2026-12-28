@@ -57,11 +57,17 @@ class BlockMap(
 
         for (row in blockOf(box.bottom - bottom)..blockOf(box.top - bottom)) {
             for (column in columns) {
-                if (column !in 0..<width || row !in 0..<height) continue
-                yieldAll(generateSequence(things[row * width + column].lastOrNull()) { it.nextInBlock })
+                if (column in 0..<width && row in 0..<height) yieldAll(thingsOf(row * width + column))
             }
         }
     }
+
+    /** The same things as [forEachThingNear], for an action that can also move them or take away others. */
+    fun thingsNear(box: BoundingBox): Sequence<Thing> = sequence {
+        forEachBlock(box, MAX_RADIUS) { block -> yieldAll(thingsOf(block)) }
+    }
+
+    private fun thingsOf(block: Int): Sequence<Thing> = generateSequence(things[block].lastOrNull()) { it.nextInBlock }
 
     /** The lines of the squares that a [path] goes through, in order. A long line can come more than once. */
     fun linesAlong(path: Path): Sequence<Line> = blocksAlong(path).flatMap { lines[it] }

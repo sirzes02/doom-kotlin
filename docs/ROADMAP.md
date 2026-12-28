@@ -63,7 +63,9 @@ At the end: the game can be played.
 - [x] `p_inter` (what is picked up), `st_stuff` (the color of the screen) → `doom.play` (`Items`, `Armor`, `Power`), `doom.render` (`Tint`): live views of a map, functions whose result says if they did something, nested enums
 - [x] `p_enemy` (the monsters of DOOM) → `doom.play` (`Monster`, `MonsterAttack`, `Noise`, `Direction`): sequences that decide as they go, recursive local functions, properties that hold a function
 - [x] `p_enemy` (the monsters that are only in DOOM II) → `doom.play` (`Revenant`, `Mancubus`, `PainElemental`, `ArchVile`): references to properties, `inline` functions with `try`/`finally`, `vararg`. The last boss comes with the teleports, and what happens when the bosses die, with the floors
-- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights` (what the lines turn on and off), `p_switch`, `p_telept`, `p_enemy` (the last boss, the death of the bosses) → `doom.play`: `sealed` hierarchies
+- [x] `p_doors` (the doors that are opened by hand), `p_map` (using the lines, the things between a floor and a ceiling that move), `p_floor` (`T_MovePlane`), `p_switch` (what the monsters can use) → `doom.play` (`Door`, `MovingSector`, `Use`): `sealed` hierarchies as states with their own data, `data object`, `vararg` in the constructor of an enum
+- [ ] `p_floor`, `p_ceilng`, `p_plats`, `p_doors` (those with a tag), `p_switch`, `p_spec` (what the lines turn on when they are crossed, used or shot) → `doom.play`
+- [ ] `p_lights` (what the lines turn on), `p_spec` (animations, floors that hurt, secrets), `p_telept`, `p_enemy` (the last boss, the death of the bosses) → `doom.play`
 
 ## Phase 7: the game around it — building a DSL
 

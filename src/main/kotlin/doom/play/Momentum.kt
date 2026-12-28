@@ -56,7 +56,7 @@ internal fun Thing.moveAlong() {
                 type == ThingType.PLAYER -> slide()
                 ThingFlag.MISSILE !in flags -> stop()
                 spot.isUnderSky -> return remove()
-                else -> crash(spot)
+                else -> burst()
             }
         }
     } while (leftX != Fixed.ZERO || leftY != Fixed.ZERO)
@@ -155,8 +155,8 @@ private fun Thing.moveByParts() {
 
 /** The first thing that P_SlideMove does: looks ahead from the three corners that could hit. */
 private fun Thing.nearestWall(): Crossing<Line>? {
-    val frontX = if (momentumX > Fixed.ZERO) type.radius else -type.radius
-    val frontY = if (momentumY > Fixed.ZERO) type.radius else -type.radius
+    val frontX = if (momentumX > Fixed.ZERO) radius else -radius
+    val frontY = if (momentumY > Fixed.ZERO) radius else -radius
 
     return listOfNotNull(
         wallFrom(x + frontX, y + frontY),

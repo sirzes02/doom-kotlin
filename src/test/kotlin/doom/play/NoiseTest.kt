@@ -85,7 +85,7 @@ class NoiseTest {
     @Test
     fun `a big boss is heard everywhere`() {
         val [world, _] = startWith()
-        val places = mutableListOf<Thing?>()
+        val places = mutableListOf<SoundSource?>()
         world.onSound = { _, thing -> places += thing }
         world.spawn(ThingType.CYBORG, 100.toFixed(), 32.toFixed()).shout(Sound.CYBSIT)
 

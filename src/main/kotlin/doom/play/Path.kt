@@ -34,7 +34,7 @@ class Path(val x: Fixed, val y: Fixed, val dx: Fixed, val dy: Fixed) {
 
     /** PIT_AddThingIntercepts: a thing is the diagonal of its square that is more across the path. */
     private fun distanceToThing(thing: Thing): Fixed? {
-        val radius = thing.type.radius
+        val radius = thing.radius
         val height = if ((dx.bits xor dy.bits) > 0) -radius else radius
         val startX = thing.x - radius
         val startY = thing.y - height

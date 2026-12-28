@@ -109,7 +109,7 @@ internal fun Thing.explode(power: Int, source: Thing?) {
         if (ThingFlag.SHOOTABLE !in other.flags || other.type in BLAST_PROOF) continue
 
         val farthest = maxOf((other.x - x).absoluteValue, (other.y - y).absoluteValue)
-        val distance = (farthest - other.type.radius).toInt().coerceAtLeast(0)
+        val distance = (farthest - other.radius).toInt().coerceAtLeast(0)
         if (distance < power && other.sees(this)) other.hurt(power - distance, inflictor = this, source)
     }
 }

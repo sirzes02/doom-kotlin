@@ -81,4 +81,13 @@ class BlockMapTest {
         assertEquals(listOf(barrel, barrel), seen)
         assertEquals<List<Thing>?>(listOf(lamp), blockMap.thingsAt(40.toFixed(), 32.toFixed()))
     }
+
+    @Test
+    fun `one that is removed meanwhile does not hide the others`() {
+        val lamp = world.spawn(ThingType.FLOOR_LAMP, 40.toFixed(), 32.toFixed())
+        val clip = world.spawn(ThingType.CLIP, 32.toFixed(), 32.toFixed())
+
+        val seen = blockMap.thingsNear(around(32, 32)).onEach { if (it === clip) it.remove() }.toList()
+        assertEquals(listOf(clip, lamp), seen)
+    }
 }

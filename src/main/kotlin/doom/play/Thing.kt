@@ -20,7 +20,7 @@ class Thing(
     z: Fixed?,
     /** The number of the player that it looked for the last time. */
     var lastLook: Int,
-) : Thinker(), Obstacle {
+) : Thinker(), Obstacle, SoundSource {
     var x = x
         private set
 
@@ -43,6 +43,10 @@ class Thing(
 
     /** That of its type while it lives. A corpse is lower. */
     var height = type.height
+
+    /** That of its type, until a door crushes its corpse. */
+    var radius = type.radius
+        internal set
 
     var z = z ?: if (ThingFlag.SPAWN_CEILING in flags) ceilingZ - height else floorZ
 
@@ -83,9 +87,11 @@ class Thing(
     /** The things of its square of the map, if it is in one. */
     private var block: MutableList<Thing>? = null
 
-    /** bnext: the one that came to its square before this. */
+    /** bnext: the one that came to its square before this. One that is removed still remembers it. */
     internal val nextInBlock: Thing?
-        get() = block?.let { it.getOrNull(it.indexOf(this) - 1) }
+        get() = if (isRemoved) nextAtTheEnd else block?.let { it.getOrNull(it.indexOf(this) - 1) }
+
+    private var nextAtTheEnd: Thing? = null
 
     init {
         link()
@@ -128,6 +134,7 @@ class Thing(
 
     /** P_RemoveMobj. */
     override fun remove() {
+        nextAtTheEnd = nextInBlock
         super.remove()
         unlink()
     }
@@ -141,6 +148,20 @@ class Thing(
         this.ceilingZ = ceilingZ
         sector = world.level.bsp.subSectorAt(x, y).sector
         link()
+    }
+
+    /** P_ThingHeightClip: the floor or the ceiling moved. If it was on the floor, it goes with it. Tells if it fits. */
+    internal fun settle(): Boolean {
+        val isOnFloor = z == floorZ
+        val spot = spotAt(x, y)
+        meet(spot)
+        // A flying skull that hit something could have tried another place
+        val last = world.lastSpot ?: spot
+        floorZ = last.floor
+        ceilingZ = last.ceiling
+
+        z = if (isOnFloor) floorZ else minOf(z, ceilingZ - height)
+        return ceilingZ - floorZ >= height
     }
 
     /** The part of P_CheckMissileSpawn that moves the missile. It is still in the lists of where it was. */

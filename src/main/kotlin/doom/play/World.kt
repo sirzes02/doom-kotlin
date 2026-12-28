@@ -25,8 +25,8 @@ class World(val level: Level) {
     /** tmthing, tmfloorz, floatok...: the last place where somebody wanted to be. */
     internal var lastSpot: Spot? = null
 
-    /** S_StartSound: what to do with each sound, that comes from a thing, or from everywhere if it is null. */
-    var onSound: (Sound, Thing?) -> Unit = { _, _ -> }
+    /** S_StartSound: what to do with each sound, and where it comes from: from everywhere if it is null. */
+    var onSound: (Sound, SoundSource?) -> Unit = { _, _ -> }
 
     /** P_Ticker: moves everything one tic. */
     fun tick() {
@@ -51,4 +51,5 @@ fun startWorld(level: Level): World =
     World(level).apply {
         placeThings()
         startLights()
+        startDoors()
     }
