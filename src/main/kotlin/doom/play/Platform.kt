@@ -37,24 +37,18 @@ sealed interface PlatformPhase {
 
 /** plat_t and T_PlatRaise: a sector whose floor goes from [low] to [high]. */
 class Platform(
-    private val world: World,
-    val sector: Sector,
+    world: World,
+    sector: Sector,
     private val type: PlatformType,
     private val speed: Fixed,
     private val low: Fixed,
     private val high: Fixed,
     phase: PlatformPhase,
-) : Thinker() {
+) : SectorMover(world, sector) {
     var phase = phase
         private set
 
-    /** in_stasis: it stays where it is until somebody turns it on again. */
-    var isStopped = false
-        internal set
-
-    override fun think() {
-        if (isStopped) return
-
+    override fun move() {
         when (val now = phase) {
             PlatformPhase.Rising -> rise()
             PlatformPhase.Sinking -> if (world.moveFloor(sector, low, -speed) == Progress.ARRIVED) rest()
@@ -89,16 +83,10 @@ class Platform(
         phase = PlatformPhase.Waiting(if (type == PlatformType.RAISE) 0 else PLATFORM_WAIT)
         world.onSound(Sound.PSTOP, sector)
     }
-
-    override fun remove() {
-        super.remove()
-        sector.mover = null
-    }
 }
 
 private fun World.addPlatform(platform: Platform, sound: Sound) {
-    platform.sector.mover = platform
-    thinkers += platform
+    addMover(platform)
     onSound(sound, platform.sector)
 }
 
@@ -120,7 +108,7 @@ internal fun World.lowerLifts(line: Line, isFast: Boolean = false): Boolean =
 
 /** EV_DoPlat, perpetualRaise: also turns on again those that were stopped. */
 internal fun World.startShuttles(line: Line): Boolean {
-    for (platform in platformsOf(line)) platform.isStopped = false
+    resume<Platform>(line)
 
     return startTagged(line) { sector ->
         val shuttle =
@@ -130,7 +118,7 @@ internal fun World.startShuttles(line: Line): Boolean {
                 PlatformType.SHUTTLE,
                 SHUTTLE_SPEED,
                 low = sector.lowestFloorAround(),
-                high = sector.highestFloorAround(),
+                high = maxOf(sector.highestFloorAround(), sector.floorHeight),
                 phase = if (random.next() and 1 == 0) PlatformPhase.Rising else PlatformPhase.Sinking,
             )
         addPlatform(shuttle, Sound.PSTART)
@@ -160,13 +148,3 @@ internal fun World.raisePlatforms(line: Line, units: Int?): Boolean =
         if (units == null) sector.special = 0
         addPlatform(platform, Sound.STNMOV)
     }
-
-/** EV_StopPlat. */
-internal fun World.stopPlatforms(line: Line): Boolean {
-    val platforms = platformsOf(line)
-    for (platform in platforms) platform.isStopped = true
-    return platforms.isNotEmpty()
-}
-
-private fun World.platformsOf(line: Line): List<Platform> =
-    thinkers.filterIsInstance<Platform>().filter { it.sector.tag == line.tag }

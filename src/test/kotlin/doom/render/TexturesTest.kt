@@ -83,4 +83,12 @@ class TexturesTest {
     fun `a texture that is not there is an error`() {
         assertFailsWith<WadException> { Textures.read(wad)["OTHER"] }
     }
+
+    @Test
+    fun `no texture measures as much as the first one`() {
+        val textures = Textures.read(wad)
+
+        assertEquals(4, textures.heightOf("WALL"))
+        assertEquals(4, textures.heightOf(null))
+    }
 }

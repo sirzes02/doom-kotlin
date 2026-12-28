@@ -35,7 +35,7 @@ private const val DEFAULT_IWAD = "wads/doom1.wad"
 /** Where Enter leads from the title, until there are menus. */
 private const val FIRST_MAP = "E1M1"
 
-/** While it is held, the player goes through the walls: not all the switches work yet. */
+/** While it is held, the player goes through the walls: the teleports do not work yet. */
 private val GHOST_KEY = Key('n')
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
@@ -85,9 +85,9 @@ private fun showPages(wad: Wad) {
 
 /** Plays a level from its beginning, and again after each death. */
 private fun play(wad: Wad, map: String) {
-    fun begin() = startWorld(buildLevel(MapData.read(wad, map)))
-
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
+    fun begin() = startWorld(buildLevel(MapData.read(wad, map)), renderer.textures::heightOf)
+
     val controls = Controls()
     var world = begin()
 

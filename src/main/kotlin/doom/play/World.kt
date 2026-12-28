@@ -7,8 +7,15 @@ import doom.math.Fixed
 import doom.math.Random
 import doom.sound.Sound
 
-/** A level while it is played: what changes in it. In the original these are global variables. */
-class World(val level: Level) {
+/** For a level without a WAD: all its textures measure the same. */
+private val ANY_TEXTURE: (String?) -> Int = { 128 }
+
+/**
+ * A level while it is played: what changes in it. In the original these are global variables.
+ *
+ * Some floors go up as much as a texture measures: [textureHeight] tells it, also when there is none.
+ */
+class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE) {
     /** P_Random: only for what happens in the level, so that the same game can be repeated. */
     val random = Random()
 
@@ -47,8 +54,8 @@ class World(val level: Level) {
 }
 
 /** A world at its beginning, with its things in their places and its lights on. */
-fun startWorld(level: Level): World =
-    World(level).apply {
+fun startWorld(level: Level, textureHeight: (String?) -> Int = ANY_TEXTURE): World =
+    World(level, textureHeight).apply {
         placeThings()
         startLights()
         startDoors()

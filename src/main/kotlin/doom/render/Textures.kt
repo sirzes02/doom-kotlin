@@ -12,7 +12,12 @@ class Textures(textures: List<Texture>) {
     /** With a repeated name the first one stays. */
     private val byName = textures.asReversed().associateBy { it.name.uppercase() }
 
+    private val firstHeight by lazy { textures.first().height }
+
     operator fun get(name: String): Texture = byName[name.uppercase()] ?: throw WadException("texture not found: $name")
+
+    /** textureheight. For the original no texture is the number 0, and so the first one. */
+    fun heightOf(name: String?): Int = if (name == null) firstHeight else this[name].height
 
     companion object {
         /** The names of the patches are in one lump, and the textures in one or two more. */

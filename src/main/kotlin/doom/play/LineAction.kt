@@ -4,6 +4,7 @@
 package doom.play
 
 import doom.math.Fixed
+import doom.math.toFixed
 
 /** What has to be done to a line so that something happens. */
 internal enum class Trigger {
@@ -61,7 +62,42 @@ private val LINE_ACTIONS: Map<Int, LineAction> = buildMap {
     add(useOnce = 14, use = 67) { world.raisePlatforms(it, units = 32) }
     add(useOnce = 20, use = 68, crossOnce = 22, cross = 95, shootOnce = 47) { world.raisePlatforms(it, units = null) }
     add(crossOnce = 53, cross = 87) { world.startShuttles(it) }
-    add(crossOnce = 54, cross = 89) { world.stopPlatforms(it) }
+    add(crossOnce = 54, cross = 89) { world.stop<Platform>(it) }
+
+    // The floors
+    add(useOnce = 102, use = 45, crossOnce = 19, cross = 83) {
+        world.moveFloors(it, speed = -1) { highestFloorAround() }
+    }
+    add(useOnce = 23, use = 60, crossOnce = 38, cross = 82) { world.moveFloors(it, speed = -1) { lowestFloorAround() } }
+    add(useOnce = 71, use = 70, crossOnce = 36, cross = 98) { world.moveFloors(it, speed = -4) { stepAboveOthers() } }
+    add(useOnce = 18, use = 69, crossOnce = 119, cross = 128) { world.moveFloors(it, speed = 1) { nextFloorAbove() } }
+    add(useOnce = 131, use = 132, crossOnce = 130, cross = 129) { world.moveFloors(it, speed = 4) { nextFloorAbove() } }
+    add(useOnce = 101, use = 64, crossOnce = 5, cross = 91, shootOnce = 24) {
+        world.moveFloors(it, speed = 1) { lowestCeiling() }
+    }
+    add(useOnce = 55, use = 65, crossOnce = 56, cross = 94) {
+        world.moveFloors(it, speed = 1, isCrushing = true) { lowestCeiling() - 8.toFixed() }
+    }
+    add(crossOnce = 58, cross = 92) { world.moveFloors(it, speed = 1) { floorHeight + 24.toFixed() } }
+    add(useOnce = 140) { world.moveFloors(it, speed = 1) { floorHeight + 512.toFixed() } }
+    add(crossOnce = 30, cross = 96) {
+        world.moveFloors(it, speed = 1) { floorHeight + world.shortestTextureAround(this) }
+    }
+    add(crossOnce = 59, cross = 93) { world.raiseAndChangeFloors(it) }
+    add(crossOnce = 37, cross = 84) { world.lowerAndChangeFloors(it) }
+    add(useOnce = 7, crossOnce = 8) { world.buildStairs(it, height = 8, speed = Fixed.ONE shr 2) }
+    add(useOnce = 127, crossOnce = 100) { world.buildStairs(it, height = 16, speed = 4.toFixed()) }
+    add(useOnce = 9) { world.moveDonuts(it) }
+
+    // The ceilings
+    add(useOnce = 41, use = 43) { world.moveCeilings(it, CeilingType.LOWER) }
+    add(crossOnce = 44, cross = 72) { world.moveCeilings(it, CeilingType.LOWER_ALMOST) }
+    add(useOnce = 49, crossOnce = 25, cross = 73) { world.moveCeilings(it, CeilingType.CRUSH) }
+    add(crossOnce = 6, cross = 77) { world.moveCeilings(it, CeilingType.FAST_CRUSH) }
+    add(crossOnce = 141) { world.moveCeilings(it, CeilingType.SILENT_CRUSH) }
+    add(crossOnce = 57, cross = 74) { world.stop<Ceiling>(it) }
+    // The floor should also go down, but each sector only has place for one mover: the ceiling
+    add(crossOnce = 40) { world.moveCeilings(it, CeilingType.RAISE) }
 }
 
 /** What the monsters can also turn on: a door, the slow lifts, and a door that is shot. */

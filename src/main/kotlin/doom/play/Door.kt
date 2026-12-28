@@ -75,8 +75,8 @@ sealed interface DoorPhase {
 }
 
 /** vldoor_t and T_VerticalDoor: a door is a sector whose ceiling goes up and down. */
-class Door(private val world: World, private val sector: Sector, private val type: DoorType, phase: DoorPhase) :
-    Thinker() {
+class Door(world: World, sector: Sector, private val type: DoorType, phase: DoorPhase) :
+    SectorMover(world, sector) {
     var phase = phase
         private set
 
@@ -92,7 +92,7 @@ class Door(private val world: World, private val sector: Sector, private val typ
     val isOpen: Boolean
         get() = sector.ceilingHeight == top
 
-    override fun think() {
+    override fun move() {
         when (val now = phase) {
             is DoorPhase.Waiting -> {
                 now.tics--
@@ -153,17 +153,11 @@ class Door(private val world: World, private val sector: Sector, private val typ
             user.player != null -> phase = DoorPhase.Closing
         }
     }
-
-    override fun remove() {
-        super.remove()
-        sector.mover = null
-    }
 }
 
 private fun World.addDoor(sector: Sector, type: DoorType, phase: DoorPhase = type.cycle.firstPhase): Door {
     val door = Door(this, sector, type, phase)
-    sector.mover = door
-    thinkers += door
+    addMover(door)
     return door
 }
 
@@ -176,8 +170,8 @@ internal fun World.openByHand(line: Line, user: Thing) {
 
     val door = sector.mover
     if (door is Door && type.cycle != DoorCycle.OPEN) return door.turnBack(user)
-    // The original takes a platform for a door, and breaks it
-    if (door is Platform) return
+    // The original takes anything that moves for a door, and breaks it
+    if (door != null && door !is Door) return
 
     onSound(type.openingSound, sector)
     addDoor(sector, type)

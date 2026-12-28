@@ -135,7 +135,7 @@ class PlatformTest {
         val shuttle = platform
         waitUntil { floor == 4 }
 
-        assertTrue(world.stopPlatforms(line))
+        assertTrue(world.stop<Platform>(line))
         repeat(300) { world.tick() }
         assertEquals(4, floor)
         assertSame(shuttle, sector.mover)
@@ -152,7 +152,7 @@ class PlatformTest {
         val other = World(buildLevel(twoRooms(middleTag = 6))).level.lines.first { it.left != null }
         world.startShuttles(line)
 
-        assertFalse(world.stopPlatforms(other))
+        assertFalse(world.stop<Platform>(other))
         assertFalse(platform.isStopped)
     }
 
