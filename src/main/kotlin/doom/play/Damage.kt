@@ -30,7 +30,9 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
         momentumY = Fixed.ZERO
         momentumZ = Fixed.ZERO
     }
-    if (inflictor != null && ThingFlag.NO_CLIP !in flags) recoilFrom(inflictor, damage)
+    // The chainsaw does not push its victim out of its reach
+    val isSawed = source?.player?.arsenal?.current == Weapon.CHAINSAW
+    if (inflictor != null && ThingFlag.NO_CLIP !in flags && !isSawed) recoilFrom(inflictor, damage)
 
     player?.suffer(damage, source)
     health -= damage

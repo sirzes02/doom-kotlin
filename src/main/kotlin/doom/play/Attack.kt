@@ -27,8 +27,11 @@ class Aim(val target: Thing, val slope: Fixed)
 private val Thing.gunHeight: Fixed
     get() = z + (height shr 1) + 8.toFixed()
 
-private fun Thing.pathAhead(angle: Angle, range: Fixed): Path =
-    world.level.pathBetween(x, y, x + angle.cos * range, y + angle.sin * range)
+private fun Thing.pathAhead(angle: Angle, range: Fixed): Path {
+    // Only whole units, as in the original: the range of the chainsaw has a fraction
+    val length = range.toInt().toFixed()
+    return world.level.pathBetween(x, y, x + angle.cos * length, y + angle.sin * length)
+}
 
 /** The slopes that lead to a thing at this [distance]. */
 private fun Thing.slopesFrom(gunHeight: Fixed, distance: Fixed): ClosedRange<Fixed> =
@@ -139,15 +142,14 @@ private fun World.spawnHit(type: ThingType, x: Fixed, y: Fixed, z: Fixed, speed:
 }
 
 /** P_BulletSlope: aims ahead, and if there is nothing, a bit to the left and to the right. */
-private fun Thing.bulletSlope(): Fixed {
+internal fun Thing.bulletSlope(): Fixed {
     val aside = Angle(1u shl 26)
     return sequenceOf(angle, angle + aside, angle - aside).firstNotNullOfOrNull { aim(it, AIM_RANGE) }?.slope
         ?: Fixed.ZERO
 }
 
 /** P_GunShot: one bullet. If it is not accurate, it goes a bit to one side. */
-fun Thing.shootBullet(isAccurate: Boolean) {
-    val slope = bulletSlope()
+fun Thing.shootBullet(isAccurate: Boolean, slope: Fixed = bulletSlope()) {
     val random = world.random
     val damage = 5 * (random.next() % 3 + 1)
     val deviation = if (isAccurate) 0 else (random.next() - random.next()) shl 18

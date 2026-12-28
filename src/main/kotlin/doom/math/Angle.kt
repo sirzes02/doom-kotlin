@@ -49,6 +49,9 @@ value class Angle(val bits: UInt) {
         /** The things of a map have their angle in degrees; the game only uses the multiples of 45. */
         fun ofDegrees(degrees: Int) = Angle(DEG_45.bits * (degrees / 45).toUInt())
 
+        /** The angle at a position of the tables. After the last one they start again. */
+        fun ofFineIndex(index: Int) = Angle(index.toUInt() shl FINE_SHIFT)
+
         /** The angle, up to 45 degrees, whose tangent is [slope]. */
         fun ofSlope(slope: Fixed) = Angle(ARC_TANGENT[slope.bits shr 5].toUInt())
 

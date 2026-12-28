@@ -3,6 +3,7 @@
 package doom.render
 
 import doom.play.Level
+import doom.play.Player
 import doom.play.Sector
 import doom.video.Screen
 import doom.wad.Wad
@@ -14,7 +15,16 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
     private val sprites = Sprites.read(wad)
     private val colorMaps = ColorMaps.read(wad["COLORMAP"])
 
-    fun draw(level: Level, view: View, screen: Screen) {
+    /** R_RenderPlayerView: what the [player] sees, with its weapon. */
+    fun draw(player: Player, screen: Screen) {
+        val thing = player.thing
+        val colorMaps = colorMaps.withExtraLight(player.arsenal.extraLight)
+
+        draw(thing.world.level, View(player), screen, colorMaps)
+        WeaponPainter(viewport, Canvas(screen, viewport), sprites, colorMaps).paint(player.arsenal, thing.sector.light)
+    }
+
+    fun draw(level: Level, view: View, screen: Screen, colorMaps: ColorMaps = this.colorMaps) {
         val canvas = Canvas(screen, viewport)
         val planes = Planes(viewport.width)
         val walls = Walls(view, viewport, canvas, textures, colorMaps, planes)

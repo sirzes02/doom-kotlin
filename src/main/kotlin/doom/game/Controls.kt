@@ -5,6 +5,7 @@ package doom.game
 import doom.app.Event
 import doom.app.Key
 import doom.play.Command
+import doom.play.Weapon
 
 /** The keys of each move: those of the original, and others for the left hand. */
 private val FORWARD = setOf(Key.UP, Key('w'))
@@ -15,6 +16,9 @@ private val STEP_LEFT = setOf(Key(','), Key('q'))
 private val STEP_RIGHT = setOf(Key('.'), Key('e'))
 private val SHOOT = setOf(Key.CONTROL, Key('f'))
 private val USE = setOf(Key(' '))
+
+/** From 1 to 8. The super shotgun shares the key of the other one. */
+private val WEAPONS = (Weapon.entries - Weapon.SUPER_SHOTGUN).associateBy { Key('1' + it.ordinal) }
 
 /** The speeds, walking and running. */
 private const val WALK_FORWARD = 25
@@ -78,6 +82,7 @@ class Controls {
             turn = if (isStrafing) 0 else -rightTurn * turnSpeed,
             isShooting = isHeld(SHOOT),
             isUsing = isHeld(USE),
+            weapon = WEAPONS.entries.firstOrNull { it.key in held }?.value,
         )
     }
 }

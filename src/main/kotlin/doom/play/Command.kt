@@ -12,6 +12,8 @@ data class Command(
     val turn: Int = 0,
     val isShooting: Boolean = false,
     val isUsing: Boolean = false,
+    /** The one to change to, or null to go on with the same. */
+    val weapon: Weapon? = null,
 ) {
     val isWalking: Boolean
         get() = forward != 0 || side != 0

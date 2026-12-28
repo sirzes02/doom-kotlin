@@ -2,6 +2,7 @@ package doom.render
 
 import doom.math.Angle
 import doom.math.toFixed
+import doom.play.World
 import doom.play.buildLevel
 import doom.play.startWorld
 import doom.testsupport.twoRooms
@@ -22,6 +23,7 @@ private const val FLOOR = 2
 private const val CEILING = 3
 private const val MONSTER = 4
 private const val GRATING = 5
+private const val WEAPON = 6
 
 @Tag("render")
 class RendererTest {
@@ -43,12 +45,12 @@ class RendererTest {
         }
 
     /** A sprite of 16 x 64 pixels with its origin in the middle of its feet. */
-    private fun sprite() =
+    private fun sprite(color: Int = MONSTER) =
         bytes(141) {
             for (value in listOf(16, 64, 8, 64)) putShort(value.toShort())
             repeat(16) { putInt(72) }
             put(0).put(64).put(0)
-            repeat(64) { put(MONSTER.toByte()) }
+            repeat(64) { put(color.toByte()) }
             put(0).put(-1)
         }
 
@@ -74,6 +76,7 @@ class RendererTest {
                     },
                 "S_START" to ByteArray(0),
                 "TROOA0" to sprite(),
+                "PISGA0" to sprite(WEAPON),
                 "S_END" to ByteArray(0),
                 "FLOOR" to flat(FLOOR),
                 "CEILING" to flat(CEILING),
@@ -97,6 +100,23 @@ class RendererTest {
     }
 
     private fun monsterAt(x: Int) = listOf(MapThing(x, y = 32, angle = 0, type = 3001, options = 7))
+
+    @Test
+    fun `the weapon comes up from below`() {
+        val world = World(buildLevel(twoRooms()))
+        val player = world.spawnPlayer(16.toFixed(), 32.toFixed(), Angle.ZERO)
+        val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
+
+        fun weaponRows(): IntRange {
+            renderer.draw(player, screen)
+            val rows = (0..<Screen.HEIGHT).filter { screen[1, it] == WEAPON }
+            return rows.first()..rows.last()
+        }
+
+        assertEquals(58..121, weaponRows())
+        repeat(20) { world.tick() }
+        assertEquals(0..31, weaponRows())
+    }
 
     @Test
     fun `a wall goes from the floor to the ceiling`() {

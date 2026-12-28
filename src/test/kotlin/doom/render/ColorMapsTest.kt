@@ -28,6 +28,15 @@ class ColorMapsTest {
     }
 
     @Test
+    fun `a shot lights up everything`() {
+        val brighter = colorMaps.withExtraLight(2)
+        val wall = brighter.forWall(light = 160, Fixed.ZERO, viewWidth = 320)
+
+        assertEquals(mapFor(light = 160 + 32, Fixed.ZERO), wall[0].toInt())
+        assertEquals(8, colorMaps.forPlane(160, 4000.toFixed())[0] - brighter.forPlane(160, 4000.toFixed())[0])
+    }
+
+    @Test
     fun `the contrast of the walls does not go out of the tables`() {
         assertEquals(0, mapFor(light = 255 + 16, Fixed.ZERO))
         assertEquals(31, mapFor(light = 0 - 16, Fixed.ZERO))

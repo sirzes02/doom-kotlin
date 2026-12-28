@@ -3,6 +3,7 @@ package doom.game
 import doom.app.Event
 import doom.app.Key
 import doom.play.Command
+import doom.play.Weapon
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -75,6 +76,16 @@ class ControlsTest {
         // Two ways of going aside at once, up to the limit
         press(listOf(Key.SHIFT, Key('.')))
         assertEquals(Command(side = 50), controls.command())
+    }
+
+    @Test
+    fun `the numbers choose a weapon`() {
+        press(listOf(Key('1')))
+        assertEquals(Weapon.FIST, controls.command().weapon)
+
+        controls.handle(Event.KeyUp(Key('1')))
+        press(listOf(Key('8')))
+        assertEquals(Weapon.CHAINSAW, controls.command().weapon)
     }
 
     @Test

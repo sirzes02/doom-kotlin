@@ -16,11 +16,9 @@ import doom.play.Life
 import doom.play.PLAYER_1_START
 import doom.play.buildLevel
 import doom.play.isGhost
-import doom.play.shootBullet
 import doom.play.startWorld
 import doom.play.subSectorAt
 import doom.render.Renderer
-import doom.render.View
 import doom.render.Viewport
 import doom.video.Palette
 import doom.video.Patch
@@ -38,9 +36,6 @@ private const val FIRST_MAP = "E1M1"
 
 /** While it is held, the player goes through the walls: the doors do not open yet. */
 private val GHOST_KEY = Key('n')
-
-/** The tics between two shots, until there are weapons. */
-private const val PISTOL_TICS = 19
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
@@ -102,12 +97,9 @@ private fun play(wad: Wad, map: String) {
             val player = checkNotNull(world.player) { "$map has no place for the player" }
             player.command = controls.command()
             player.thing.isGhost = GHOST_KEY in controls
-            if (player.life == Life.ALIVE && player.command.isShooting && world.time % PISTOL_TICS == 0) {
-                player.thing.shootBullet(isAccurate = false)
-            }
             world.tick()
 
-            renderer.draw(world.level, View(player), screen)
+            renderer.draw(player, screen)
         },
     )
 }

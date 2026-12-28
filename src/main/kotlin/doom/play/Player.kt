@@ -24,14 +24,14 @@ private val MAX_BOB = 16.toFixed()
 /** What the angle of the bob advances in each tic: a whole step takes 20. */
 private const val BOB_STEP = 8192 / 20
 
-/** The bits below those that are used to look in the table of the sines. */
-private const val FINE_SHIFT = 19
-
 /** What a push of 1 is worth. */
 private const val PUSH_UNIT = 2048
 
 /** ANG5: what a dead player turns in each tic towards the one that killed it. */
 private val DEATH_TURN = Angle(Angle.DEG_90.bits / 18u)
+
+/** What the chainsaw pulls the player to its victim. */
+private const val SAW_PULL = 100
 
 /** The most that damagecount can be. */
 private const val MAX_PAIN = 100
@@ -84,13 +84,22 @@ class Player(val thing: Thing) {
     /** killcount: the monsters that died, whoever killed them. */
     var kills = 0
 
-    /** P_PlayerThink. The weapons, the doors and the special floors are missing. */
+    /** The last one, because it uses what is above. */
+    val arsenal = Arsenal(this)
+
+    /** P_PlayerThink. The doors and the special floors are missing. */
     fun think() {
+        if (ThingFlag.JUST_ATTACKED in thing.flags) {
+            command = command.copy(forward = SAW_PULL, side = 0, turn = 0)
+            thing.flags -= ThingFlag.JUST_ATTACKED
+        }
         if (life == Life.DEAD) return lieDown()
 
         // After a teleport it does not move for a moment
         if (thing.reactionTime > 0) thing.reactionTime-- else walk()
         moveEyes()
+        command.weapon?.let { arsenal.choose(it) }
+        arsenal.tick()
         pain--
     }
 
@@ -117,7 +126,7 @@ class Player(val thing: Thing) {
         }
         if (life == Life.ALIVE) stretch()
 
-        val step = Angle((BOB_STEP * thing.world.time).toUInt() shl FINE_SHIFT)
+        val step = Angle.ofFineIndex(BOB_STEP * thing.world.time)
         eyes = minOf(thing.z + eyeHeight + (bob shr 1) * step.sin, thing.ceilingZ - CEILING_GAP)
     }
 
@@ -160,10 +169,12 @@ class Player(val thing: Thing) {
     /** The part of P_KillMobj for the players. */
     internal fun die() {
         life = Life.DEAD
+        arsenal.drop()
     }
 
     /** P_DeathThink. */
     private fun lieDown() {
+        arsenal.tick()
         eyeHeight = maxOf(eyeHeight - Fixed.ONE, FALLEN_EYE_HEIGHT)
         eyeSpeed = Fixed.ZERO
         isOnFloor = thing.z <= thing.floorZ
