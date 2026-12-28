@@ -79,10 +79,15 @@ fun Thing.shoot(angle: Angle, range: Fixed, slope: Fixed, damage: Int) {
         val distance = range * crossing.distance
 
         when (val obstacle = crossing.obstacle) {
-            is Line if obstacle.stopsShot(gunHeight, slope, distance) ->
+            is Line -> {
+                // Even if the shot goes on through it
+                turnOn(obstacle, Trigger.SHOOT)
+                if (!obstacle.stopsShot(gunHeight, slope, distance)) continue
+
                 return crossing.before(gap = 4) { x, y, z ->
                     if (!obstacle.isSkyAt(z)) world.spawnPuff(x, y, z, isMelee = range == MELEE_RANGE)
                 }
+            }
 
             is Thing if obstacle.canBeShotBy(this) && slope in obstacle.slopesFrom(gunHeight, distance) -> {
                 crossing.before(gap = 10) { x, y, z ->

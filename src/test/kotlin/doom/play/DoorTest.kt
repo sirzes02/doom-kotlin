@@ -200,4 +200,61 @@ class DoorTest {
         assertNotNull(game.sector.mover)
         assertNull(game.world.level.sectors[0].mover)
     }
+
+    @Test
+    fun `a line moves the doors with its tag, and says if any began`() {
+        val game = Game(special = 0)
+        assertTrue(game.player.thing.moveDoors(game.line, DoorType(cycle = DoorCycle.OPEN)))
+        assertFalse(game.player.thing.moveDoors(game.line, DoorType(cycle = DoorCycle.OPEN)))
+
+        game.waitUntil { game.sector.mover == null }
+        assertEquals(124.toFixed(), game.sector.ceilingHeight)
+        // Both rooms have the tag 0, but the ceiling of the other one was already there
+        assertEquals(Sound.DOROPN, heard.first())
+    }
+
+    @Test
+    fun `an open door is not heard when it opens`() {
+        val game = Game(special = 0)
+        game.world.level.sectors[0].ceilingHeight = 128.toFixed()
+        game.sector.ceilingHeight = 124.toFixed()
+        // Only the second one: the first one already moves
+        game.world.level.sectors[0].mover = game.player.thing
+        game.player.thing.moveDoors(game.line, DoorType(isFast = true))
+
+        assertTrue(heard.isEmpty())
+        assertEquals(DoorPhase.Opening, game.phase)
+    }
+
+    @Test
+    fun `a door that only closes goes on pushing`() {
+        val game = Game(special = 0)
+        game.sector.ceilingHeight = 128.toFixed()
+        val barrel = game.world.spawn(ThingType.BARREL, 96.toFixed(), 32.toFixed())
+        game.world.level.sectors[0].mover = game.player.thing
+        game.player.thing.moveDoors(game.line, DoorType(cycle = DoorCycle.CLOSE))
+
+        repeat(200) { game.world.tick() }
+        assertEquals(DoorPhase.Closing, game.phase)
+        assertEquals(50.toFixed(), game.sector.ceilingHeight)
+
+        barrel.remove()
+        game.waitUntil { game.sector.mover == null }
+        assertEquals(8.toFixed(), game.sector.ceilingHeight)
+        assertEquals(listOf(Sound.DORCLS), heard)
+    }
+
+    @Test
+    fun `a door closes for half a minute and goes back to its height`() {
+        val game = Game(special = 0)
+        game.sector.ceilingHeight = 100.toFixed()
+        game.world.level.sectors[0].mover = game.player.thing
+        game.player.thing.moveDoors(game.line, DoorType(cycle = DoorCycle.CLOSE_AND_OPEN))
+
+        game.waitUntil { game.phase is DoorPhase.Waiting }
+        assertEquals(1050, game.waitUntil { game.phase == DoorPhase.Opening })
+        game.waitUntil { game.sector.mover == null }
+        assertEquals(100.toFixed(), game.sector.ceilingHeight)
+        assertEquals(listOf(Sound.DORCLS, Sound.DOROPN), heard)
+    }
 }

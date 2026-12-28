@@ -125,7 +125,10 @@ internal fun Thing.tryMove(spot: Spot): Boolean {
     meet(spot)
     if (spot.isBlocked || !fitsIn(spot)) return false
 
+    val fromX = x
+    val fromY = y
     moveTo(spot.x, spot.y, spot.floor, spot.ceiling)
+    if (ThingFlag.TELEPORT !in flags && ThingFlag.NO_CLIP !in flags) crossLines(spot.specialLines, fromX, fromY)
     return true
 }
 

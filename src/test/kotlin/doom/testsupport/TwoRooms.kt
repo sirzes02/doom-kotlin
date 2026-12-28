@@ -18,7 +18,8 @@ import java.nio.ByteOrder
  * Two square rooms, side by side, with a line between them that can be crossed.
  *
  * [grating] is the texture that hangs over that line, a dash for none, [ceiling] the flat of both ceilings, and
- * [middleFlags] and [middleSpecial] are the flags and the special of that line.
+ * [middleFlags] and [middleSpecial] are the flags and the special of that line, that moves the second room if there is a
+ * [middleTag].
  */
 fun twoRooms(
     things: List<MapThing> = emptyList(),
@@ -26,6 +27,7 @@ fun twoRooms(
     ceiling: String = "CEILING",
     middleFlags: Int = 4,
     middleSpecial: Int = 0,
+    middleTag: Int = 0,
 ): MapData {
     val box = MapBox(top = 64, bottom = 0, left = 0, right = 128)
     val empty = Lump("EMPTY", ByteBuffer.allocate(0))
@@ -44,7 +46,7 @@ fun twoRooms(
                 wall(0, 1, side = 0),
                 wall(1, 2, side = 0),
                 wall(3, 0, side = 0),
-                MapLine(start = 2, end = 3, middleFlags, middleSpecial, tag = 0, right = 2, left = 3),
+                MapLine(start = 2, end = 3, middleFlags, middleSpecial, middleTag, right = 2, left = 3),
                 wall(2, 5, side = 1),
                 wall(5, 4, side = 1),
                 wall(4, 3, side = 1),
@@ -65,7 +67,8 @@ fun twoRooms(
             ),
         subSectors = listOf(MapSubSector(segCount = 4, firstSeg = 0), MapSubSector(segCount = 4, firstSeg = 4)),
         nodes = listOf(MapNode(64, 64, dx = 0, dy = -64, box, box, rightChild = 0x8000, leftChild = 0x8001)),
-        sectors = List(2) { MapSector(it * 8, 128, "FLOOR", ceiling, light = 160, special = 0, tag = 0) },
+        sectors =
+            List(2) { MapSector(it * 8, 128, "FLOOR", ceiling, light = 160, special = 0, tag = it * middleTag) },
         reject = empty,
         blockMap = blockMap(lineCount = 7),
     )

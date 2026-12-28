@@ -38,5 +38,6 @@ internal fun Thing.use(line: Line): Boolean {
     if (player == null && (line.has(LineFlag.SECRET) || line.special !in MONSTER_DOORS)) return false
 
     world.openByHand(line, this)
+    turnOn(line, Trigger.USE)
     return true
 }

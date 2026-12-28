@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/p_doors.c (T_VerticalDoor, EV_VerticalDoor, P_SpawnDoorCloseIn30...)
+// Ported from linuxdoom-1.10/p_doors.c (T_VerticalDoor, EV_VerticalDoor, EV_DoDoor, P_SpawnDoorCloseIn30...)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
@@ -18,6 +18,9 @@ private val DOOR_EDGE = 4.toFixed()
 
 private const val TICS_PER_SECOND = 35
 
+/** The tics that a door stays closed if it opens again on its own. */
+private const val CLOSED_WAIT = 30 * TICS_PER_SECOND
+
 /** The two cards that open the same locks. */
 enum class Lock(vararg val keys: DoorKey) {
     BLUE(DoorKey.BLUE_CARD, DoorKey.BLUE_SKULL),
@@ -25,8 +28,28 @@ enum class Lock(vararg val keys: DoorKey) {
     RED(DoorKey.RED_CARD, DoorKey.RED_SKULL),
 }
 
-/** vldoor_e: how a door behaves. The one that [staysOpen] only works once. */
-data class DoorType(val lock: Lock? = null, val staysOpen: Boolean = false, val isFast: Boolean = false)
+/** What a door does, and with what it begins. */
+enum class DoorCycle(val firstPhase: DoorPhase) {
+    OPEN_AND_CLOSE(DoorPhase.Opening),
+    OPEN(DoorPhase.Opening),
+    CLOSE(DoorPhase.Closing),
+
+    /** It opens half a minute later. */
+    CLOSE_AND_OPEN(DoorPhase.Closing),
+}
+
+/** vldoor_e: how a door behaves. */
+data class DoorType(
+    val lock: Lock? = null,
+    val cycle: DoorCycle = DoorCycle.OPEN_AND_CLOSE,
+    val isFast: Boolean = false,
+) {
+    val openingSound: Sound
+        get() = if (isFast) Sound.BDOPN else Sound.DOROPN
+
+    val closingSound: Sound
+        get() = if (isFast) Sound.BDCLS else Sound.DORCLS
+}
 
 /** The doors that are opened by hand, by the special of their lines. */
 private val MANUAL_DOORS =
@@ -35,12 +58,12 @@ private val MANUAL_DOORS =
         26 to DoorType(Lock.BLUE),
         27 to DoorType(Lock.YELLOW),
         28 to DoorType(Lock.RED),
-        31 to DoorType(staysOpen = true),
-        32 to DoorType(Lock.BLUE, staysOpen = true),
-        33 to DoorType(Lock.RED, staysOpen = true),
-        34 to DoorType(Lock.YELLOW, staysOpen = true),
+        31 to DoorType(cycle = DoorCycle.OPEN),
+        32 to DoorType(Lock.BLUE, DoorCycle.OPEN),
+        33 to DoorType(Lock.RED, DoorCycle.OPEN),
+        34 to DoorType(Lock.YELLOW, DoorCycle.OPEN),
         117 to DoorType(isFast = true),
-        118 to DoorType(staysOpen = true, isFast = true),
+        118 to DoorType(cycle = DoorCycle.OPEN, isFast = true),
     )
 
 /** What a door is doing. Only the one that waits has a time. */
@@ -60,7 +83,14 @@ class Door(private val world: World, private val sector: Sector, private val typ
     private val speed = if (type.isFast) FAST_DOOR_SPEED else DOOR_SPEED
 
     /** topheight: where it ends when it is open. */
-    private val top = (sector.lowestCeilingAround() ?: Fixed.MAX) - DOOR_EDGE
+    private val top =
+        when (type.cycle) {
+            DoorCycle.CLOSE_AND_OPEN -> sector.ceilingHeight
+            else -> (sector.lowestCeilingAround() ?: Fixed.MAX) - DOOR_EDGE
+        }
+
+    val isOpen: Boolean
+        get() = sector.ceilingHeight == top
 
     override fun think() {
         when (val now = phase) {
@@ -70,22 +100,37 @@ class Door(private val world: World, private val sector: Sector, private val typ
             }
 
             DoorPhase.Opening ->
-                if (world.moveCeiling(sector, top, speed) == Progress.ARRIVED) {
-                    if (type.staysOpen) remove() else phase = DoorPhase.Waiting(DOOR_WAIT, DoorPhase.Closing)
-                }
+                if (world.moveCeiling(sector, top, speed) == Progress.ARRIVED) endAbove()
 
             DoorPhase.Closing ->
                 when (world.moveCeiling(sector, sector.floorHeight, -speed)) {
                     Progress.MOVING -> {}
-                    Progress.BLOCKED -> begin(DoorPhase.Opening)
-                    // One that stays open only closes if somebody turned it back. The original forgets it there, until
-                    // it is used again
-                    Progress.ARRIVED if type.staysOpen -> {}
-                    Progress.ARRIVED -> {
-                        remove()
-                        if (type.isFast) world.onSound(Sound.BDCLS, sector)
-                    }
+                    // One that only closes goes on pushing
+                    Progress.BLOCKED -> if (type.cycle != DoorCycle.CLOSE) begin(DoorPhase.Opening)
+                    Progress.ARRIVED -> endBelow()
                 }
+        }
+    }
+
+    private fun endAbove() {
+        when (type.cycle) {
+            DoorCycle.OPEN_AND_CLOSE -> phase = DoorPhase.Waiting(DOOR_WAIT, DoorPhase.Closing)
+            DoorCycle.OPEN, DoorCycle.CLOSE_AND_OPEN -> remove()
+            // It only comes here if somebody turned it back. The original forgets it, until it is used again
+            DoorCycle.CLOSE -> {}
+        }
+    }
+
+    private fun endBelow() {
+        when (type.cycle) {
+            DoorCycle.OPEN_AND_CLOSE, DoorCycle.CLOSE -> {
+                remove()
+                if (type.isFast) world.onSound(Sound.BDCLS, sector)
+            }
+
+            DoorCycle.CLOSE_AND_OPEN -> phase = DoorPhase.Waiting(CLOSED_WAIT, DoorPhase.Opening)
+            // Forgotten too
+            DoorCycle.OPEN -> {}
         }
     }
 
@@ -95,7 +140,7 @@ class Door(private val world: World, private val sector: Sector, private val typ
         val sound =
             when (next) {
                 DoorPhase.Opening -> Sound.DOROPN
-                DoorPhase.Closing -> if (type.isFast) Sound.BDCLS else Sound.DORCLS
+                DoorPhase.Closing -> type.closingSound
                 is DoorPhase.Waiting -> return
             }
         world.onSound(sound, sector)
@@ -115,10 +160,11 @@ class Door(private val world: World, private val sector: Sector, private val typ
     }
 }
 
-private fun World.addDoor(sector: Sector, type: DoorType, phase: DoorPhase) {
+private fun World.addDoor(sector: Sector, type: DoorType, phase: DoorPhase = type.cycle.firstPhase): Door {
     val door = Door(this, sector, type, phase)
     sector.mover = door
     thinkers += door
+    return door
 }
 
 /** EV_VerticalDoor: opens the door that is behind a [line], if it is one and the [user] has the key. */
@@ -129,11 +175,26 @@ internal fun World.openByHand(line: Line, user: Thing) {
     val sector = line.left?.sector ?: return
 
     val door = sector.mover
-    if (door is Door && !type.staysOpen) return door.turnBack(user)
+    if (door is Door && type.cycle != DoorCycle.OPEN) return door.turnBack(user)
+    // The original takes a platform for a door, and breaks it
+    if (door is Platform) return
 
-    onSound(if (type.isFast) Sound.BDOPN else Sound.DOROPN, sector)
-    addDoor(sector, type, DoorPhase.Opening)
-    if (type.staysOpen) line.special = 0
+    onSound(type.openingSound, sector)
+    addDoor(sector, type)
+    if (type.cycle == DoorCycle.OPEN) line.special = 0
+}
+
+/** EV_DoDoor and EV_DoLockedDoor: moves the doors with the tag of the [line]. Tells if any of them began. */
+internal fun Thing.moveDoors(line: Line, type: DoorType): Boolean {
+    if (type.lock != null && !canOpen(type.lock)) return false
+
+    return world.startTagged(line) { sector ->
+        val door = world.addDoor(sector, type)
+        when {
+            door.phase == DoorPhase.Closing -> world.onSound(type.closingSound, sector)
+            !door.isOpen -> world.onSound(type.openingSound, sector)
+        }
+    }
 }
 
 /** Only the players have keys. Without the right one, they complain. */
@@ -154,7 +215,7 @@ fun World.startDoors() {
     for (sector in level.sectors) {
         val phase =
             when (sector.special) {
-                10 -> DoorPhase.Waiting(30 * TICS_PER_SECOND, DoorPhase.Closing)
+                10 -> DoorPhase.Waiting(CLOSED_WAIT, DoorPhase.Closing)
                 14 -> DoorPhase.Waiting(5 * 60 * TICS_PER_SECOND, DoorPhase.Opening)
                 else -> continue
             }
