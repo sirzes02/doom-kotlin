@@ -66,7 +66,8 @@ At the end: the game can be played.
 - [x] `p_doors` (the doors that are opened by hand), `p_map` (using the lines, the things between a floor and a ceiling that move), `p_floor` (`T_MovePlane`), `p_switch` (what the monsters can use) → `doom.play` (`Door`, `MovingSector`, `Use`): `sealed` hierarchies as states with their own data, `data object`, `vararg` in the constructor of an enum
 - [x] `p_plats`, `p_doors` (those with a tag), `p_switch`, `p_spec` (what the lines turn on when they are crossed, used or shot) → `doom.play` (`Platform`, `Switch`, `LineAction`): function types with receiver as data, `buildMap`, local functions with default values, `copy`, an `enum` whose values hold objects
 - [x] `p_floor`, `p_ceilng`, `p_spec` (the donut) → `doom.play` (`Floor`, `Ceiling`, `SectorMover`): `inline` functions with `reified` types, lambdas that remember, `final override`, lambdas with receiver as parameters
-- [ ] `p_lights` (what the lines turn on), `p_spec` (animations, floors that hurt, secrets), `p_telept`, `p_enemy` (the last boss, the death of the bosses) → `doom.play`
+- [x] `p_telept`, `p_lights` (what the lines turn on), `p_spec` (animations, walls that move, floors that hurt, secrets) → `doom.play` (`Teleport`, `ScrollingWall`), `doom.render` (`Cycles`): `typealias`, `operator` overloads, sublists as views, `firstNotNullOfOrNull`
+- [ ] `p_enemy` (the last boss, the death of the bosses) → `doom.play`
 
 ## Phase 7: the game around it — building a DSL
 

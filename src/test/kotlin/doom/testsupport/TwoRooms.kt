@@ -28,6 +28,7 @@ fun twoRooms(
     middleFlags: Int = 4,
     middleSpecial: Int = 0,
     middleTag: Int = 0,
+    name: String = "TEST",
 ): MapData {
     val box = MapBox(top = 64, bottom = 0, left = 0, right = 128)
     val empty = Lump("EMPTY", ByteBuffer.allocate(0))
@@ -39,7 +40,7 @@ fun twoRooms(
         MapSeg(start, end, angle, line, side, offset = 0)
 
     return MapData(
-        name = "TEST",
+        name = name,
         things = things,
         lines =
             listOf(

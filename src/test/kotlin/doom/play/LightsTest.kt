@@ -2,6 +2,7 @@ package doom.play
 
 import doom.testsupport.twoRooms
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -87,5 +88,54 @@ class LightsTest {
         assertEquals(9, room.special)
         assertEquals(0, world.thinkers.count())
         assertEquals(1, world.time)
+    }
+
+    /** The line between both rooms, that has the tag of the second one. */
+    private val tagged = World(buildLevel(twoRooms(middleTag = 5)))
+    private val line = tagged.level.lines.first { it.left != null }
+    private val other = tagged.level.sectors.last()
+
+    @Test
+    fun `a line gives a light to the sectors with its tag`() {
+        assertTrue(tagged.setLights(line, light = 35))
+
+        assertEquals(listOf(160, 35), tagged.level.sectors.map { it.light })
+    }
+
+    @Test
+    fun `without a light it is that of the brightest around, even if it is darker`() {
+        for (light in listOf(200, 100)) {
+            tagged.level.sectors.first().light = light
+            tagged.setLights(line, light = null)
+
+            assertEquals(light, other.light)
+        }
+    }
+
+    @Test
+    fun `the lights go down to the darkest around, but never up`() {
+        for ([light, after] in listOf(200 to 160, 96 to 96)) {
+            tagged.level.sectors.first().light = light
+            other.light = 160
+            tagged.dimLights(line)
+
+            assertEquals(after, other.light)
+        }
+    }
+
+    @Test
+    fun `a line starts a strobe light, but not where something moves`() {
+        tagged.level.sectors.first().light = 96
+        other.special = 9
+        assertTrue(tagged.startStrobes(line))
+        assertEquals(0, other.special)
+
+        repeat(8) { tagged.tick() }
+        assertEquals(96, other.light)
+
+        val busy = World(buildLevel(twoRooms(middleTag = 5)))
+        val busyLine = busy.level.lines.first { it.left != null }
+        busy.lowerLifts(busyLine)
+        assertFalse(busy.startStrobes(busyLine))
     }
 }

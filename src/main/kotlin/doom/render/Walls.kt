@@ -18,6 +18,7 @@ internal class Walls(
     private val textures: Textures,
     private val colorMaps: ColorMaps,
     private val planes: Planes,
+    private val time: Int,
 ) : WallPainter {
     /** In each column, the last row that is taken from above and the first one that is taken from below. */
     private val ceilingClip = IntArray(viewport.width) { -1 }
@@ -235,7 +236,7 @@ internal class Walls(
 
         /** [middleOf] receives the height of the texture. Without a name there is nothing to draw. */
         inline fun texture(name: String?, middleOf: (height: Fixed) -> Fixed): PlacedTexture? {
-            val texture = textures[name ?: return null]
+            val texture = textures[name ?: return null, time]
             return PlacedTexture(texture, middleOf(texture.height.toFixed()) + seg.side.rowOffset)
         }
 

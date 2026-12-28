@@ -14,7 +14,12 @@ class Textures(textures: List<Texture>) {
 
     private val firstHeight by lazy { textures.first().height }
 
+    private val cycles = Cycles(textures.map { it.name.uppercase() }, TEXTURE_CYCLES)
+
     operator fun get(name: String): Texture = byName[name.uppercase()] ?: throw WadException("texture not found: $name")
+
+    /** The one that is seen at some [time], if it is one of those that move. */
+    operator fun get(name: String, time: Int): Texture = this[cycles.nameAt(name, time)]
 
     /** textureheight. For the original no texture is the number 0, and so the first one. */
     fun heightOf(name: String?): Int = if (name == null) firstHeight else this[name].height

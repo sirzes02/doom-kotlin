@@ -105,3 +105,28 @@ fun World.startLights() {
         if (sector.special != STROBE_AND_HURT) sector.special = 0
     }
 }
+
+/** EV_StartLightStrobing: the lights with the tag of the [line] begin to go on and off. */
+internal fun World.startStrobes(line: Line): Boolean =
+    startTagged(line) { sector ->
+        thinkers += StrobeLight(sector, SLOW_DARK, count = random.waitUpTo(7))
+        sector.special = 0
+    }
+
+/** EV_TurnTagLightsOff: each one as dark as the darkest around. */
+internal fun World.dimLights(line: Line): Boolean {
+    for (sector in level.sectors) if (sector.tag == line.tag) sector.light = sector.darkestAround()
+    return true
+}
+
+/** EV_LightTurnOn: gives the sectors with the tag of the [line] a [light], or that of the brightest around. */
+internal fun World.setLights(line: Line, light: Int?): Boolean {
+    var brightest = light ?: 0
+    for (sector in level.sectors) {
+        if (sector.tag != line.tag) continue
+        // The original only looks for it until it finds one, that is also for the next sectors
+        if (brightest == 0) brightest = sector.neighbors.maxOfOrNull { it.light } ?: 0
+        sector.light = brightest
+    }
+    return true
+}

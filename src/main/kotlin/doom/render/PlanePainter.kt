@@ -13,6 +13,7 @@ class PlanePainter(
     private val canvas: Canvas,
     private val flats: Flats,
     private val colorMaps: ColorMaps,
+    private val time: Int,
 ) {
     /** What the point of the flat advances to the right, in each column, at a distance of 1. */
     private val stepX = (view.angle - Angle.DEG_90).cos / viewport.centerX.toFixed()
@@ -23,7 +24,7 @@ class PlanePainter(
 
     /** A wall is drawn by columns and a floor by rows: only the points of a row are at the same distance. */
     fun paint(plane: Plane) {
-        val flat = flats[plane.flat]
+        val flat = flats[plane.flat, time]
         val height = (plane.height - view.z).absoluteValue
         var above = IntRange.EMPTY
 

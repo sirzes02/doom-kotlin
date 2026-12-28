@@ -22,7 +22,8 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
         val thing = player.thing
         val colorMaps = colorMapsFor(player)
 
-        draw(thing.world.level, View(player), screen, colorMaps)
+        // The original chooses the pictures that move before the time advances
+        draw(thing.world.level, View(player), screen, colorMaps, thing.world.time - 1)
         WeaponPainter(viewport, Canvas(screen, viewport, fuzz), sprites, colorMaps)
             .paint(player.arsenal, thing.sector.light, isShadow = player.powers.isShown(Power.INVISIBILITY))
     }
@@ -41,10 +42,10 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
         }
     }
 
-    fun draw(level: Level, view: View, screen: Screen, colorMaps: ColorMaps = this.colorMaps) {
+    fun draw(level: Level, view: View, screen: Screen, colorMaps: ColorMaps = this.colorMaps, time: Int = 0) {
         val canvas = Canvas(screen, viewport, fuzz)
         val planes = Planes(viewport.width)
-        val walls = Walls(view, viewport, canvas, textures, colorMaps, planes)
+        val walls = Walls(view, viewport, canvas, textures, colorMaps, planes, time)
         val spritePainter = SpritePainter(view, viewport, canvas, sprites, colorMaps)
         val painter =
             object : WallPainter by walls {
@@ -55,7 +56,7 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
             }
         BspWalker(view, viewport, painter).walk(level.bsp)
 
-        val planePainter = PlanePainter(view, viewport, canvas, flats, colorMaps)
+        val planePainter = PlanePainter(view, viewport, canvas, flats, colorMaps, time)
         for (plane in planes.all) {
             if (plane.flat == SKY_FLAT) {
                 planePainter.paintSky(plane, textures[skyTextureOf(level.name)])

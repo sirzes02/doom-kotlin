@@ -91,4 +91,15 @@ class TexturesTest {
         assertEquals(4, textures.heightOf("WALL"))
         assertEquals(4, textures.heightOf(null))
     }
+
+    @Test
+    fun `the textures of a cycle take turns`() {
+        val names = listOf("WALL", "BLODGR1", "BLODGR2", "BLODGR3", "BLODGR4")
+        val textures = Textures(names.map { Texture(it, width = 1, height = 1, parts = emptyList()) })
+
+        assertEquals("BLODGR2", textures["BLODGR1", 0].name)
+        assertEquals("BLODGR3", textures["BLODGR1", 8].name)
+        assertEquals("WALL", textures["WALL", 8].name)
+        assertEquals("BLODGR1", textures["BLODGR1"].name)
+    }
 }

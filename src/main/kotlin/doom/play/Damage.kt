@@ -16,6 +16,9 @@ private val HIGH_PLACE = 64.toFixed()
 /** From this damage on, not even the invulnerability helps: that of a teleport over somebody. */
 private const val IRRESISTIBLE = 1000
 
+/** The special number of the floor where the first episode ends. */
+private const val LAST_FLOOR = 11
+
 /** The two big bosses do not feel the explosions. */
 private val BLAST_PROOF = setOf(ThingType.CYBORG, ThingType.SPIDER)
 
@@ -37,8 +40,12 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     val isSawed = source?.player?.arsenal?.current == Weapon.CHAINSAW
     if (inflictor != null && ThingFlag.NO_CLIP !in flags && !isSawed) recoilFrom(inflictor, damage)
 
-    if (player?.powers?.contains(Power.INVULNERABILITY) == true && damage < IRRESISTIBLE) return
-    health -= player?.suffer(damage, source) ?: damage
+    // At the end of the first episode the player only gets to the brink of death: the level ends there
+    val isSpared = player != null && sector.special == LAST_FLOOR && damage >= health
+    val harm = if (isSpared) health - 1 else damage
+
+    if (player?.powers?.contains(Power.INVULNERABILITY) == true && harm < IRRESISTIBLE) return
+    health -= player?.suffer(harm, source) ?: harm
     if (health <= 0) return die()
 
     if (world.random.next() < type.painChance && ThingFlag.SKULL_FLY !in flags) {

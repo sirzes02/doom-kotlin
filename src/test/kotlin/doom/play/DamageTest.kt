@@ -203,4 +203,16 @@ class DamageTest {
         player.thing.hurt(1000, inflictor = null)
         assertEquals(Life.DEAD, player.life)
     }
+
+    @Test
+    fun `nobody dies in the floor where the first episode ends, but the monsters`() {
+        world.level.sectors.first().special = 11
+        val player = world.spawnPlayer(20.toFixed(), 32.toFixed(), Angle.ZERO)
+        val monster = spawn(ThingType.TROOP, x = 40)
+        for (thing in listOf(player.thing, monster)) thing.hurt(10_000, inflictor = null)
+
+        assertEquals(1, player.thing.health)
+        assertEquals(Life.ALIVE, player.life)
+        assertTrue(monster.health < 0)
+    }
 }

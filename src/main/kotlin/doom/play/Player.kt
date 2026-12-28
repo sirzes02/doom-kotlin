@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/d_player.h, p_user.c and p_mobj.c (P_SpawnPlayer)
+// Ported from linuxdoom-1.10/d_player.h, p_user.c, p_mobj.c (P_SpawnPlayer) and p_spec.c (P_PlayerInSpecialSector)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
@@ -33,6 +33,9 @@ private val DEATH_TURN = Angle(Angle.DEG_90.bits / 18u)
 
 /** What the chainsaw pulls the player to its victim. */
 private const val SAW_PULL = 100
+
+/** The tics that it cannot walk after a teleport. */
+private const val DIZZY_TICS = 18
 
 /** The most that damagecount can be. */
 private const val MAX_PAIN = 100
@@ -99,13 +102,17 @@ class Player(val thing: Thing) {
     var items = 0
         internal set
 
+    /** secretcount: the secret places where it has been. */
+    var secrets = 0
+        private set
+
     /** killcount: the monsters that died, whoever killed them. */
     var kills = 0
 
     /** The last one, because it uses what is above. */
     val arsenal = Arsenal(this)
 
-    /** P_PlayerThink. The special floors are missing. */
+    /** P_PlayerThink. */
     fun think() {
         if (ThingFlag.JUST_ATTACKED in thing.flags) {
             command = command.copy(forward = SAW_PULL, side = 0, turn = 0)
@@ -116,6 +123,7 @@ class Player(val thing: Thing) {
         // After a teleport it does not move for a moment
         if (thing.reactionTime > 0) thing.reactionTime-- else walk()
         moveEyes()
+        feelFloor()
         command.weapon?.let { arsenal.choose(it) }
         if (command.isUsing && !wasUsing) thing.useLineAhead()
         wasUsing = command.isUsing
@@ -138,6 +146,31 @@ class Player(val thing: Thing) {
             thing.push(angle - Angle.DEG_90, Fixed(command.side * PUSH_UNIT))
         }
         if (command.isWalking && thing.state == State.PLAY) thing.enter(State.PLAY_RUN1)
+    }
+
+    /** P_PlayerInSpecialSector: some floors hurt, and others are a secret. */
+    private fun feelFloor() {
+        val sector = thing.sector
+        if (thing.z != sector.floorHeight) return
+
+        val hasSuit = Power.RADIATION_SUIT in powers
+        when (sector.special) {
+            5 -> if (!hasSuit) burn(10)
+            7 -> if (!hasSuit) burn(5)
+            // Here the suit leaks
+            4, 16 -> if (!hasSuit || thing.world.random.next() < 5) burn(20)
+            // The end of the first episode. The exit is missing
+            11 -> burn(20)
+            9 -> {
+                secrets++
+                sector.special = 0
+            }
+        }
+    }
+
+    /** About once a second. */
+    private fun burn(damage: Int) {
+        if (thing.world.time % 32 == 0) thing.hurt(damage, inflictor = null)
     }
 
     /** P_CalcHeight: the view goes up and down with the steps, and more the faster it goes. */
@@ -182,6 +215,12 @@ class Player(val thing: Thing) {
     /** The part of P_ZMovement for a fall: the faster it lands, the more the legs bend. */
     internal fun land(speed: Fixed) {
         eyeSpeed = speed shr 3
+    }
+
+    /** The part of EV_Teleport for the players: the eyes do not go there little by little. */
+    internal fun arrive() {
+        eyes = thing.z + eyeHeight
+        thing.reactionTime = DIZZY_TICS
     }
 
     /** The part of P_DamageMobj for the players: returns the damage that the armor lets through. */

@@ -59,4 +59,5 @@ fun startWorld(level: Level, textureHeight: (String?) -> Int = ANY_TEXTURE): Wor
         placeThings()
         startLights()
         startDoors()
+        startScrolling()
     }

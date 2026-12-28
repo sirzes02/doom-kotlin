@@ -170,4 +170,24 @@ class LineActionTest {
             assertIs<Door>(game.sector.mover)
         }
     }
+
+    @Test
+    fun `the lines that change the lights`() {
+        val lights = mapOf(12 to 200, 80 to 200, 13 to 255, 81 to 255, 35 to 35, 79 to 35, 104 to 160)
+
+        for ([special, light] in lights) {
+            val game = Game(special)
+            game.world.level.sectors.first().light = 200
+            game.player.thing.tryMove(70.toFixed(), 32.toFixed())
+
+            assertEquals(light, game.sector.light, "$special")
+        }
+        for ([special, light] in listOf(138 to 255, 139 to 35)) {
+            val game = Game(special)
+            game.player.thing.use(game.line)
+
+            assertEquals(light, game.sector.light, "$special")
+            assertEquals("SW2COMP", game.line.right.bottomTexture)
+        }
+    }
 }

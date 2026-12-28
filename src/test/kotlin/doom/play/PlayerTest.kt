@@ -231,4 +231,55 @@ class PlayerTest {
         thing.isGhost = false
         assertFalse(ThingFlag.NO_CLIP in thing.flags)
     }
+
+    /** The health that the player loses in the first room, if it is of that type, in the next [tics]. */
+    private fun damageOf(special: Int, tics: Int = 32): Int {
+        world.level.sectors.first().special = special
+        val before = thing.health
+        repeat(tics) { world.tick() }
+        return before - thing.health
+    }
+
+    @Test
+    fun `some floors hurt about once a second`() {
+        for ([special, damage] in listOf(5 to 10, 7 to 5, 16 to 20, 4 to 20, 11 to 20, 0 to 0)) {
+            assertEquals(damage, damageOf(special), "$special")
+        }
+        assertEquals(10, damageOf(special = 7, tics = 64))
+    }
+
+    @Test
+    fun `the slime does not hurt who is over it`() {
+        thing.flags += ThingFlag.NO_GRAVITY
+        thing.z = 10.toFixed()
+
+        assertEquals(0, damageOf(special = 5))
+    }
+
+    @Test
+    fun `the suit protects from the slime, but it leaks in the worst one`() {
+        player.powers.start(Power.RADIATION_SUIT)
+        assertEquals(0, damageOf(special = 5))
+        assertEquals(0, damageOf(special = 7))
+        assertEquals(20, damageOf(special = 11))
+
+        // It looks at the random numbers in every tic, but it only hurts in one of each 32
+        thing.health = 10_000
+        val hits =
+            (0..<60).count {
+                player.powers.start(Power.RADIATION_SUIT)
+                damageOf(special = 16) > 0
+            }
+        assertTrue(hits in 0..10, "$hits")
+    }
+
+    @Test
+    fun `a secret is only found once`() {
+        assertEquals(0, player.secrets)
+        world.level.sectors.first().special = 9
+        repeat(3) { world.tick() }
+
+        assertEquals(1, player.secrets)
+        assertEquals(0, world.level.sectors.first().special)
+    }
 }

@@ -13,8 +13,11 @@ internal enum class Trigger {
     SHOOT,
 }
 
-/** What a line does, and how. [start] tells if something began to move. */
-private class LineAction(val trigger: Trigger, val isRepeatable: Boolean, val start: Thing.(Line) -> Boolean)
+/** What somebody makes a line do. Tells if something began to move, or changed. */
+private typealias Effect = Thing.(Line) -> Boolean
+
+/** What a line does, and how. */
+private class LineAction(val trigger: Trigger, val isRepeatable: Boolean, val start: Effect)
 
 /** The doors that only move once. */
 private val OPEN_DOOR = DoorType(cycle = DoorCycle.OPEN)
@@ -31,7 +34,7 @@ private val LINE_ACTIONS: Map<Int, LineAction> = buildMap {
         cross: Int? = null,
         shootOnce: Int? = null,
         shoot: Int? = null,
-        start: Thing.(Line) -> Boolean,
+        start: Effect,
     ) {
         if (useOnce != null) put(useOnce, LineAction(Trigger.USE, isRepeatable = false, start))
         if (use != null) put(use, LineAction(Trigger.USE, isRepeatable = true, start))
@@ -98,10 +101,24 @@ private val LINE_ACTIONS: Map<Int, LineAction> = buildMap {
     add(crossOnce = 57, cross = 74) { world.stop<Ceiling>(it) }
     // The floor should also go down, but each sector only has place for one mover: the ceiling
     add(crossOnce = 40) { world.moveCeilings(it, CeilingType.RAISE) }
+
+    // The lights
+    add(crossOnce = 12, cross = 80) { world.setLights(it, light = null) }
+    add(use = 138, crossOnce = 13, cross = 81) { world.setLights(it, light = 255) }
+    add(use = 139, crossOnce = 35, cross = 79) { world.setLights(it, light = 35) }
+    add(crossOnce = 17) { world.startStrobes(it) }
+    add(crossOnce = 104) { world.dimLights(it) }
+
+    // The teleports
+    add(crossOnce = 39, cross = 97) { teleport(it) }
+    add(crossOnce = 125, cross = 126) { teleport(it) }
 }
 
-/** What the monsters can also turn on: a door, the slow lifts, and a door that is shot. */
-private val MONSTER_LINES = setOf(4, 10, 88, 46)
+/** The teleports that are only for the monsters. */
+private val ONLY_MONSTER_LINES = setOf(125, 126)
+
+/** What the monsters can also turn on: a door, the slow lifts, a door that is shot, and the teleports. */
+private val MONSTER_LINES = setOf(4, 10, 88, 46, 39, 97) + ONLY_MONSTER_LINES
 
 /** The missiles that do not turn on anything. The original forgot those of the monsters of DOOM II. */
 private val INERT_MISSILES =
@@ -114,19 +131,22 @@ private val INERT_MISSILES =
         ThingType.BRUISER_SHOT,
     )
 
-/** The end of P_TryMove: turns on those of the [lines] that its center crossed when it came from a place. */
-internal fun Thing.crossLines(lines: List<Line>, fromX: Fixed, fromY: Fixed) {
+/** The end of P_TryMove: turns on the lines of the [spot] that its center crossed when it came from a place. */
+internal fun Thing.crossLines(spot: Spot, fromX: Fixed, fromY: Fixed) {
     if (type in INERT_MISSILES) return
 
-    for (line in lines.asReversed()) {
+    for (line in spot.specialLines.asReversed()) {
         if (line.isBehind(x, y) != line.isBehind(fromX, fromY)) turnOn(line, Trigger.CROSS)
+        // It was teleported: the other lines are not here
+        if (world.lastSpot !== spot) return
     }
 }
 
 /** Does what the [line] says, if this is the way to turn it on. */
 internal fun Thing.turnOn(line: Line, trigger: Trigger) {
     val action = LINE_ACTIONS[line.special]?.takeIf { it.trigger == trigger } ?: return
-    if (player == null && line.special !in MONSTER_LINES) return
+    if (line.special in ONLY_MONSTER_LINES && player != null) return
+    if (line.special !in MONSTER_LINES && player == null) return
 
     val hasBegun = action.start(this, line)
     // A switch that does nothing cannot even be pressed, but one that is shot is always spent

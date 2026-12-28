@@ -98,7 +98,7 @@ fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
 }
 
 /** If a thing in ([x], [y]) would touch this one. They are squares that do not turn, and their height is ignored. */
-private fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
+internal fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
     val distance = this.radius + radius
     return (this.x - x).absoluteValue < distance && (this.y - y).absoluteValue < distance
 }
@@ -128,7 +128,7 @@ internal fun Thing.tryMove(spot: Spot): Boolean {
     val fromX = x
     val fromY = y
     moveTo(spot.x, spot.y, spot.floor, spot.ceiling)
-    if (ThingFlag.TELEPORT !in flags && ThingFlag.NO_CLIP !in flags) crossLines(spot.specialLines, fromX, fromY)
+    if (ThingFlag.TELEPORT !in flags && ThingFlag.NO_CLIP !in flags) crossLines(spot, fromX, fromY)
     return true
 }
 
