@@ -47,13 +47,18 @@ class BlockMap(
         }
     }
 
-    /** The things of the squares that [box] touches, row by row. What happens to them does not change this list. */
-    fun thingsAround(box: BoundingBox): List<Thing> = buildList {
+    /**
+     * The things of the squares that [box] touches, row by row.
+     *
+     * If one goes to another square meanwhile, this goes on from there, as the original: some can come twice, or never.
+     */
+    fun thingsAround(box: BoundingBox): Sequence<Thing> = sequence {
         val columns = blockOf(box.left - left)..blockOf(box.right - left)
 
         for (row in blockOf(box.bottom - bottom)..blockOf(box.top - bottom)) {
             for (column in columns) {
-                if (column in 0..<width && row in 0..<height) addAll(things[row * width + column].asReversed())
+                if (column !in 0..<width || row !in 0..<height) continue
+                yieldAll(generateSequence(things[row * width + column].lastOrNull()) { it.nextInBlock })
             }
         }
     }

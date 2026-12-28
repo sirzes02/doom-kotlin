@@ -22,8 +22,8 @@ class World(val level: Level) {
     var time = 0
         private set
 
-    /** tmthing: the last one that looked for a place to move to. */
-    internal var mover: Thing? = null
+    /** tmthing, tmfloorz, floatok...: the last place where somebody wanted to be. */
+    internal var lastSpot: Spot? = null
 
     /** S_StartSound: what to do with each sound, that comes from a thing, or from everywhere if it is null. */
     var onSound: (Sound, Thing?) -> Unit = { _, _ -> }

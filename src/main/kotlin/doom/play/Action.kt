@@ -89,7 +89,7 @@ enum class Action {
 /** The damage of a barrel or a rocket in the center of the explosion. */
 private const val BLAST_POWER = 128
 
-/** Does the [action] of a state. Those that are missing come with the sounds, the doors and DOOM II. */
+/** Does the [action] of a state. Those that are missing come with the doors, the exits and the last boss. */
 internal fun Thing.act(action: Action) {
     when (action) {
         // A_Explode: to blame is the one that hit the barrel before, if it did not break with the first hit
@@ -137,6 +137,42 @@ internal fun Thing.act(action: Action) {
             faceTarget()
             throwAtTarget(ThingType.ROCKET)
         }
+
+        // Those that are only in DOOM II
+        Action.BABY_METAL -> walkWith(Sound.BSPWLK)
+        Action.BSPI_ATTACK -> {
+            faceTarget()
+            throwAtTarget(ThingType.BABY_SHOT)
+        }
+
+        Action.SKEL_WHOOSH -> raiseFist()
+        Action.SKEL_FIST -> {
+            faceTarget()
+            claw(sides = 10, points = 6, Sound.SKEPCH)
+        }
+
+        Action.SKEL_MISSILE -> throwTracer()
+        Action.TRACER -> followEnemy()
+
+        Action.FAT_RAISE -> {
+            faceTarget()
+            cry(Sound.MANATK)
+        }
+
+        Action.FAT_ATTACK1 -> throwFan(turn = 2, 0, 2)
+        Action.FAT_ATTACK2 -> throwFan(turn = -2, 0, -4)
+        Action.FAT_ATTACK3 -> throwFan(turn = 0, -1, 1)
+
+        Action.PAIN_ATTACK -> spitSkull()
+        Action.PAIN_DIE -> burstIntoSkulls()
+
+        Action.VILE_CHASE -> chaseOrRaise()
+        Action.VILE_START -> cry(Sound.VILATK)
+        Action.VILE_TARGET -> lightFire()
+        Action.VILE_ATTACK -> blowUpFire()
+        Action.START_FIRE -> crackle(Sound.FLAMST)
+        Action.FIRE_CRACKLE -> crackle(Sound.FLAME)
+        Action.FIRE -> burnBeforeEnemy()
 
         else -> {}
     }

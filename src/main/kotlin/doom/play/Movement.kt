@@ -13,8 +13,8 @@ internal val MAX_STEP = 24.toFixed()
 /** What makes a thing more than a decoration. */
 private val TANGIBLE = setOf(ThingFlag.SOLID, ThingFlag.SPECIAL, ThingFlag.SHOOTABLE)
 
-/** What a thing would find in ([x], [y]). The original leaves it in global variables: tmfloorz, tmceilingz... */
-class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
+/** What the [mover] would find in ([x], [y]). The original leaves it in global variables: tmfloorz, tmceilingz... */
+class Spot(val mover: Thing, val x: Fixed, val y: Fixed, sector: Sector) {
     /** If there is a wall or a solid thing. Then what follows can be incomplete. */
     var isBlocked = false
         internal set
@@ -46,6 +46,10 @@ class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
     val specialLines: List<Line>
         field = mutableListOf()
 
+    /** floatok: it would fit there, although maybe higher or lower. */
+    val isHighEnough: Boolean
+        get() = !isBlocked && ceiling - floor >= mover.height
+
     internal fun add(item: Thing) {
         items += item
     }
@@ -66,9 +70,9 @@ class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
 
 /** P_CheckPosition: what the thing would find with its center in ([x], [y]). It does not move it. */
 fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
-    world.mover = this
     val level = world.level
-    val spot = Spot(x, y, level.bsp.subSectorAt(x, y).sector)
+    val spot = Spot(this, x, y, level.bsp.subSectorAt(x, y).sector)
+    world.lastSpot = spot
     if (ThingFlag.NO_CLIP in flags) return spot
 
     val box = BoundingBox.around(x, y, type.radius)
@@ -119,6 +123,7 @@ fun Thing.tryMove(x: Fixed, y: Fixed): Boolean = tryMove(spotAt(x, y))
 internal fun Thing.tryMove(spot: Spot): Boolean {
     // Even if it does not fit, as in the original
     for (item in spot.items) player?.touch(item)
+    if (ThingFlag.SKULL_FLY in flags) spot.thing?.let { slam(it) }
     if (spot.isBlocked || !fitsIn(spot)) return false
 
     moveTo(spot.x, spot.y, spot.floor, spot.ceiling)

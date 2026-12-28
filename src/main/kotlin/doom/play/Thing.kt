@@ -58,6 +58,10 @@ class Thing(
     /** Whom it attacks, or who is to blame for what it does. It can be dead, or even out of the level. */
     var target: Thing? = null
 
+    /** tracer: whom a missile follows, or the fire of an arch-vile. */
+    var tracer: Thing? = null
+        internal set
+
     /** While it is not 0, it does not change its target. */
     var threshold = 0
 
@@ -78,6 +82,10 @@ class Thing(
 
     /** The things of its square of the map, if it is in one. */
     private var block: MutableList<Thing>? = null
+
+    /** bnext: the one that came to its square before this. */
+    internal val nextInBlock: Thing?
+        get() = block?.let { it.getOrNull(it.indexOf(this) - 1) }
 
     init {
         link()
@@ -140,6 +148,12 @@ class Thing(
         x += momentumX shr 1
         y += momentumY shr 1
         z += momentumZ shr 1
+    }
+
+    /** Only changes the place, as if it did not move: it is still in the lists of where it was. */
+    internal fun putAt(x: Fixed, y: Fixed) {
+        this.x = x
+        this.y = y
     }
 
     /** P_SetThingPosition: puts it in the lists of what is in each place. */

@@ -4,7 +4,7 @@ package doom.math
 
 /** An angle in 32 bits: the whole range of [UInt] is one turn, so going past 360 degrees starts again at 0. */
 @JvmInline
-value class Angle(val bits: UInt) {
+value class Angle(val bits: UInt) : Comparable<Angle> {
     /** The position of this angle in the tables, which split the turn into 8192 parts. */
     val fineIndex: Int
         get() = (bits shr FINE_SHIFT).toInt()
@@ -34,7 +34,7 @@ value class Angle(val bits: UInt) {
 
     operator fun unaryMinus() = Angle(0u - bits)
 
-    operator fun compareTo(other: Angle): Int = bits.compareTo(other.bits)
+    override operator fun compareTo(other: Angle): Int = bits.compareTo(other.bits)
 
     companion object {
         val ZERO = Angle(0u)

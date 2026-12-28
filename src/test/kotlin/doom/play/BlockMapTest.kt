@@ -65,4 +65,20 @@ class BlockMapTest {
 
         assertEquals(emptyList(), thingsNear(x = 32, y = 32))
     }
+
+    @Test
+    fun `one that goes to the next square meanwhile comes twice, as in the original`() {
+        val lamp = world.spawn(ThingType.FLOOR_LAMP, 40.toFixed(), 32.toFixed())
+        val barrel = world.spawn(ThingType.BARREL, 100.toFixed(), 32.toFixed())
+        val seen = mutableListOf<Thing>()
+
+        for (thing in blockMap.thingsAround(BoundingBox.around(100.toFixed(), 32.toFixed(), 64.toFixed()))) {
+            seen += thing
+            if (seen.size == 1) thing.moveTo(124.toFixed(), 32.toFixed(), thing.floorZ, thing.ceilingZ)
+        }
+
+        // The lamp was the next one in the square that the barrel left
+        assertEquals(listOf(barrel, barrel), seen)
+        assertEquals<List<Thing>?>(listOf(lamp), blockMap.thingsAt(40.toFixed(), 32.toFixed()))
+    }
 }

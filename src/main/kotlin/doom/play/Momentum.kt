@@ -52,9 +52,7 @@ internal fun Thing.moveAlong() {
 
         val spot = spotAt(x + stepX, y + stepY)
         if (!tryMove(spot)) {
-            val victim = spot.thing
             when {
-                ThingFlag.SKULL_FLY in flags && victim != null -> slam(victim)
                 type == ThingType.PLAYER -> slide()
                 ThingFlag.MISSILE !in flags -> stop()
                 spot.isUnderSky -> return remove()

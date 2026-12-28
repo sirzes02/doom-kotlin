@@ -142,14 +142,15 @@ private fun Thing.step(): Boolean {
         if (ThingFlag.FLOAT !in flags) z = floorZ
         return true
     }
-    // It would fit there, but higher or lower
-    if (ThingFlag.FLOAT in flags && !spot.isBlocked && spot.ceiling - spot.floor >= height) {
-        z += if (z < spot.floor) FLOAT_SPEED else -FLOAT_SPEED
+    // If a flying skull hit something, and that made somebody move, the original takes that other move for this one
+    val last = world.lastSpot ?: spot
+    if (ThingFlag.FLOAT in flags && last.isHighEnough) {
+        z += if (z < last.floor) FLOAT_SPEED else -FLOAT_SPEED
         flags += ThingFlag.IN_FLOAT
         return true
     }
     // Here it will open the doors
-    if (spot.specialLines.isNotEmpty()) direction = null
+    if (last.specialLines.isNotEmpty()) direction = null
     return false
 }
 

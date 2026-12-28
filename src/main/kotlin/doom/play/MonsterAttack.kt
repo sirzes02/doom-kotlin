@@ -84,8 +84,7 @@ internal fun Fixed.perTic(distance: Fixed, speed: Fixed): Fixed = Fixed(bits / m
  */
 internal fun Thing.slam(victim: Thing) {
     victim.hurt(roll(8) * type.damage, inflictor = this)
-    world.mover?.endFlight()
-    stop()
+    world.lastSpot?.mover?.endFlight()
 }
 
 /** The skull does not fly any more, and looks for somebody again. */

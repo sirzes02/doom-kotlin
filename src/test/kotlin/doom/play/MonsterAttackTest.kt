@@ -147,6 +147,32 @@ class MonsterAttackTest {
     }
 
     @Test
+    fun `a skull that flies also hits what it walks into`() {
+        val skull = spawnMonster(ThingType.SKULL, x = 100)
+        skull.flags += ThingFlag.SKULL_FLY
+
+        assertFalse(skull.tryMove(prey.x, prey.y))
+        assertTrue(prey.health in 100 - 24..100 - 3)
+        assertFalse(ThingFlag.SKULL_FLY in skull.flags)
+    }
+
+    @Test
+    fun `a skull that is woken up by its own hit goes to the height of its last step`() {
+        prey.moveTo(110.toFixed(), 32.toFixed(), 8.toFixed(), 128.toFixed())
+        world.spawn(ThingType.BARREL, 40.toFixed(), 32.toFixed())
+        val skull = spawnMonster(ThingType.SKULL, x = 70)
+        skull.flags += ThingFlag.SKULL_FLY
+        skull.direction = Direction.WEST
+        skull.stepsLeft = 5
+        skull.z = 4.toFixed()
+        skull.act(Action.CHASE)
+
+        // It hit the barrel over the low floor, but then it went to the player, over the high one
+        assertTrue(skull.x > 70.toFixed())
+        assertEquals(8.toFixed(), skull.z)
+    }
+
+    @Test
     fun `against a wall it only stops, and an item is also something to hit`() {
         val skull = spawnMonster(ThingType.SKULL, x = 100)
         skull.flags += ThingFlag.SKULL_FLY
@@ -185,14 +211,23 @@ class MonsterAttackTest {
         val asleep =
             demons.filter { demon ->
                 skull.flags += ThingFlag.SKULL_FLY
-                skull.tryMove(skull.x, skull.y)
+                skull.spotAt(skull.x, skull.y)
                 skull.slam(demon)
-                assertEquals(Fixed.ZERO, skull.momentumX)
                 ThingFlag.SKULL_FLY in skull.flags
             }
 
         assertTrue(asleep.isNotEmpty() && asleep.size < demons.size)
         assertTrue(asleep.all { it.state == State.SARG_STND && it.target === skull })
+    }
+
+    @Test
+    fun `an arachnotron walks with noise and shoots plasma`() {
+        val monster = spawnMonster(ThingType.BABY, x = 90)
+        monster.act(Action.BABY_METAL)
+        assertEquals(Sound.BSPWLK, heard.first())
+
+        monster.act(Action.BSPI_ATTACK)
+        assertSame(monster, things(ThingType.BABY_SHOT).single().target)
     }
 
     @Test

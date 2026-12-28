@@ -42,15 +42,20 @@ internal fun Thing.launchAt(enemy: Thing, type: ThingType): Thing {
 /** P_CheckMissileSpawn: something can be so near that the missile explodes before it flies. */
 private fun Thing.takeOff(shooter: Thing, direction: Angle, rise: Fixed) {
     target = shooter
-    angle = direction
-    momentumX = type.speed.toFixed() * direction.cos
-    momentumY = type.speed.toFixed() * direction.sin
+    flyTowards(direction)
     momentumZ = rise
     varyTics()
     advanceHalf()
 
     val spot = spotAt(x, y)
     if (!tryMove(spot)) crash(spot)
+}
+
+/** Goes on in another [direction], with the speed of its type. */
+internal fun Thing.flyTowards(direction: Angle) {
+    angle = direction
+    momentumX = type.speed.toFixed() * direction.cos
+    momentumY = type.speed.toFixed() * direction.sin
 }
 
 /** The part of PIT_CheckThing for the missiles: if it finds the [other] in its way. */
