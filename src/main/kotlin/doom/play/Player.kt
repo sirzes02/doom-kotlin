@@ -1,0 +1,193 @@
+// Ported from linuxdoom-1.10/d_player.h, p_user.c and p_mobj.c (P_SpawnPlayer)
+// Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
+package doom.play
+
+import doom.math.Angle
+import doom.math.Fixed
+import doom.math.toFixed
+
+/** VIEWHEIGHT: from the floor to the eyes. */
+private val EYE_HEIGHT = 41.toFixed()
+
+/** Where the eyes of a dead player end. */
+private val FALLEN_EYE_HEIGHT = 6.toFixed()
+
+/** The eyes do not get closer than this to the ceiling. */
+private val CEILING_GAP = 4.toFixed()
+
+/** What the legs recover in each tic after a jump or a step. */
+private val STRETCH = Fixed(Fixed.ONE.bits / 4)
+
+/** MAXBOB: the most that the view moves up and down. */
+private val MAX_BOB = 16.toFixed()
+
+/** What the angle of the bob advances in each tic: a whole step takes 20. */
+private const val BOB_STEP = 8192 / 20
+
+/** The bits below those that are used to look in the table of the sines. */
+private const val FINE_SHIFT = 19
+
+/** What a push of 1 is worth. */
+private const val PUSH_UNIT = 2048
+
+/** ANG5: what a dead player turns in each tic towards the one that killed it. */
+private val DEATH_TURN = Angle(Angle.DEG_90.bits / 18u)
+
+/** The most that damagecount can be. */
+private const val MAX_PAIN = 100
+
+/** playerstate_t. */
+enum class Life {
+    ALIVE,
+
+    /** On the floor, looking at the one that killed it. */
+    DEAD,
+
+    /** It wants to start again. */
+    REBORN,
+}
+
+/** player_t: the one who plays, that moves a [thing] of the level with its commands. */
+class Player(val thing: Thing) {
+    /** What it has to do in the next tic. */
+    var command = Command()
+
+    var life = Life.ALIVE
+        private set
+
+    /** The direction in which it looks is that of its thing. */
+    var angle: Angle by thing::angle
+
+    /** viewz: the height from which it sees the level. */
+    var eyes = thing.z + EYE_HEIGHT
+        private set
+
+    /** viewheight: from its feet to its eyes. It is less for a moment after a step or a fall. */
+    private var eyeHeight = EYE_HEIGHT
+
+    /** deltaviewheight: what [eyeHeight] changes in each tic. */
+    private var eyeSpeed = Fixed.ZERO
+
+    /** How much the view and the weapon move with the steps. */
+    var bob = Fixed.ZERO
+        private set
+
+    private var isOnFloor = true
+
+    /** damagecount: how red the screen is. */
+    var pain: Int by Clamped(0, 0..MAX_PAIN)
+        private set
+
+    /** Who hurt it the last time, or null if it was the level. */
+    private var attacker: Thing? = null
+
+    /** killcount: the monsters that died, whoever killed them. */
+    var kills = 0
+
+    /** P_PlayerThink. The weapons, the doors and the special floors are missing. */
+    fun think() {
+        if (life == Life.DEAD) return lieDown()
+
+        // After a teleport it does not move for a moment
+        if (thing.reactionTime > 0) thing.reactionTime-- else walk()
+        moveEyes()
+        pain--
+    }
+
+    /** P_MovePlayer. */
+    private fun walk() {
+        angle += Angle((command.turn shl 16).toUInt())
+
+        // In the air there is nothing to push against
+        isOnFloor = thing.z <= thing.floorZ
+        if (isOnFloor) {
+            thing.push(angle, Fixed(command.forward * PUSH_UNIT))
+            thing.push(angle - Angle.DEG_90, Fixed(command.side * PUSH_UNIT))
+        }
+        if (command.isWalking && thing.state == State.PLAY) thing.enter(State.PLAY_RUN1)
+    }
+
+    /** P_CalcHeight: the view goes up and down with the steps, and more the faster it goes. */
+    private fun moveEyes() {
+        bob = minOf((thing.momentumX * thing.momentumX + thing.momentumY * thing.momentumY) shr 2, MAX_BOB)
+
+        if (!isOnFloor) {
+            eyes = thing.z + eyeHeight
+            return
+        }
+        if (life == Life.ALIVE) stretch()
+
+        val step = Angle((BOB_STEP * thing.world.time).toUInt() shl FINE_SHIFT)
+        eyes = minOf(thing.z + eyeHeight + (bob shr 1) * step.sin, thing.ceilingZ - CEILING_GAP)
+    }
+
+    /** The part of P_CalcHeight for the legs, that bend and then recover. */
+    private fun stretch() {
+        eyeHeight += eyeSpeed
+
+        if (eyeHeight > EYE_HEIGHT) {
+            eyeHeight = EYE_HEIGHT
+            eyeSpeed = Fixed.ZERO
+        }
+        if (eyeHeight < EYE_HEIGHT shr 1) {
+            eyeHeight = EYE_HEIGHT shr 1
+            eyeSpeed = maxOf(eyeSpeed, Fixed(1))
+        }
+        if (eyeSpeed != Fixed.ZERO) {
+            eyeSpeed += STRETCH
+            // Zero would mean that it has already recovered
+            if (eyeSpeed == Fixed.ZERO) eyeSpeed = Fixed(1)
+        }
+    }
+
+    /** The part of P_ZMovement for a step: the thing goes up at once, but the eyes do it little by little. */
+    internal fun climb(step: Fixed) {
+        eyeHeight -= step
+        eyeSpeed = (EYE_HEIGHT - eyeHeight) shr 3
+    }
+
+    /** The part of P_ZMovement for a fall: the faster it lands, the more the legs bend. */
+    internal fun land(speed: Fixed) {
+        eyeSpeed = speed shr 3
+    }
+
+    /** The part of P_DamageMobj for the players. */
+    internal fun suffer(damage: Int, source: Thing?) {
+        attacker = source
+        pain += damage
+    }
+
+    /** The part of P_KillMobj for the players. */
+    internal fun die() {
+        life = Life.DEAD
+    }
+
+    /** P_DeathThink. */
+    private fun lieDown() {
+        eyeHeight = maxOf(eyeHeight - Fixed.ONE, FALLEN_EYE_HEIGHT)
+        eyeSpeed = Fixed.ZERO
+        isOnFloor = thing.z <= thing.floorZ
+        moveEyes()
+
+        // The red goes away when it sees who did it
+        val killer = attacker?.takeIf { it !== thing }
+        if (killer == null || turnTowards(killer)) pain--
+
+        if (command.isUsing) life = Life.REBORN
+    }
+
+    /** Turns a bit, and tells if it is already looking at the [other]. */
+    private fun turnTowards(other: Thing): Boolean {
+        val direction = Angle.towards(other.x - thing.x, other.y - thing.y)
+        val turn = direction - angle
+        val isAlmostThere = turn < DEATH_TURN || turn > -DEATH_TURN
+
+        angle =
+            when {
+                isAlmostThere -> direction
+                turn < Angle.DEG_180 -> angle + DEATH_TURN
+                else -> angle - DEATH_TURN
+            }
+        return isAlmostThere
+    }
+}

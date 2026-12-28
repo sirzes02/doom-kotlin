@@ -2,6 +2,8 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
+import kotlin.reflect.KProperty
+
 /** What makes a thing different from the others. The original has here the color of a player too. */
 enum class ThingFlag {
     /** It is picked up when it is touched. */
@@ -82,3 +84,13 @@ enum class ThingFlag {
     /** It does not appear in the deathmatch: the keys. */
     NOT_DEATHMATCH,
 }
+
+/** With these two, a flag can be the delegate of a property: `var Thing.isGhost by ThingFlag.NO_CLIP`. */
+operator fun ThingFlag.getValue(thing: Thing, property: KProperty<*>): Boolean = this in thing.flags
+
+operator fun ThingFlag.setValue(thing: Thing, property: KProperty<*>, value: Boolean) {
+    if (value) thing.flags += this else thing.flags -= this
+}
+
+/** It goes through the walls: the cheat of the original, until there are cheats. */
+var Thing.isGhost: Boolean by ThingFlag.NO_CLIP

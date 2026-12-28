@@ -4,9 +4,13 @@ package doom.render
 
 import doom.math.Angle
 import doom.math.Fixed
+import doom.play.Player
 
 /** Where a picture is seen from, and in which direction. */
 class View(val x: Fixed, val y: Fixed, val z: Fixed, val angle: Angle) {
+    /** What the [player] sees. */
+    constructor(player: Player) : this(player.thing.x, player.thing.y, player.eyes, player.angle)
+
     /** The direction of a point of the map, not counting where the view looks. */
     fun angleTo(pointX: Fixed, pointY: Fixed): Angle = Angle.towards(pointX - x, pointY - y)
 

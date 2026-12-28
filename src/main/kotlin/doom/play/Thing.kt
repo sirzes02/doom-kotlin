@@ -61,6 +61,10 @@ class Thing(
     /** While it is not 0, it does not change its target. */
     var threshold = 0
 
+    /** Who moves it, if it is the thing of a player. */
+    var player: Player? = null
+        internal set
+
     /** The tics that it waits before it attacks. */
     var reactionTime = type.reactionTime
 
@@ -138,6 +142,9 @@ private const val MAX_PLAYERS = 4
 fun World.spawn(type: ThingType, x: Fixed, y: Fixed, z: Fixed? = null): Thing =
     Thing(this, type, x, y, z, lastLook = random.next() % MAX_PLAYERS).also { thinkers += it }
 
+/** The type of the thing that marks where the first player starts. */
+const val PLAYER_1_START = 1
+
 /** The bits of the options of a thing: in which skills it appears, and if it is only for games with more players. */
 private const val MEDIUM_SKILL = 2
 private const val MULTIPLAYER = 16
@@ -145,6 +152,10 @@ private const val MULTIPLAYER = 16
 /** P_SpawnMapThing: puts the things of the map in the level, for a single player and the medium skill. */
 fun World.placeThings() {
     for ((val x, val y, val angle, val number = type, val options) in level.things) {
+        if (number == PLAYER_1_START) {
+            spawnPlayer(x.toFixed(), y.toFixed(), Angle.ofDegrees(angle))
+            continue
+        }
         // The original stops the game if it does not know the number
         val type = ThingType.find(number) ?: continue
         if (options and MEDIUM_SKILL == 0 || options and MULTIPLAYER != 0) continue

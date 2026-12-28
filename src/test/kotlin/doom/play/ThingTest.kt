@@ -48,7 +48,7 @@ class ThingTest {
             place(
                 MapThing(x = 32, y = 32, angle = 0, type = 3001, options = 4),
                 MapThing(x = 32, y = 32, angle = 0, type = 3001, options = 7 + 16),
-                MapThing(x = 32, y = 32, angle = 0, type = 1, options = 7),
+                MapThing(x = 32, y = 32, angle = 0, type = 4, options = 7),
             )
 
         assertEquals(emptyList(), things.flatten())

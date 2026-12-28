@@ -17,6 +17,9 @@ private val STOP_SPEED = Fixed(0x1000)
 
 private val GRAVITY = Fixed.ONE
 
+/** Falling faster than this, a player bends its legs. */
+private val HARD_LANDING = 8.toFixed()
+
 /** Above this, a corpse does not stop on the edge of a step. */
 private val SLIDE_SPEED = Fixed(Fixed.ONE.bits / 4)
 
@@ -64,8 +67,16 @@ private fun Thing.stop() {
     momentumY = Fixed.ZERO
 }
 
+/** The states of a player that runs. */
+private val RUNNING = State.PLAY_RUN1..State.PLAY_RUN4
+
 private fun Thing.slowDown() {
-    if (momentumX.absoluteValue < STOP_SPEED && momentumY.absoluteValue < STOP_SPEED) return stop()
+    val isSlow = momentumX.absoluteValue < STOP_SPEED && momentumY.absoluteValue < STOP_SPEED
+    // While the player wants to walk it does not stop, not even against a wall
+    if (isSlow && player?.command?.isWalking != true) {
+        if (player != null && state in RUNNING) enter(State.PLAY)
+        return stop()
+    }
 
     momentumX *= FRICTION
     momentumY *= FRICTION
@@ -73,10 +84,12 @@ private fun Thing.slowDown() {
 
 /** P_ZMovement: falls until the floor, and does not go through the ceiling. */
 internal fun Thing.riseOrFall() {
+    if (z < floorZ) player?.climb(floorZ - z)
     z += momentumZ
 
     if (z <= floorZ) {
         z = floorZ
+        if (momentumZ < -HARD_LANDING) player?.land(momentumZ)
         momentumZ = maxOf(momentumZ, Fixed.ZERO)
     } else if (ThingFlag.NO_GRAVITY !in flags) {
         // The first tic counts double

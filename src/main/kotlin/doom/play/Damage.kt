@@ -20,7 +20,7 @@ private val BLAST_PROOF = setOf(ThingType.CYBORG, ThingType.SPIDER)
  * P_DamageMobj: loses health, and with it the balance, the patience or the life.
  *
  * The [inflictor] is what hits it and pushes it away: a missile, a barrel, or null for the slime. The [source] is who
- * is to blame, and a monster will go after it. The armor and the cheats come with the player.
+ * is to blame, and a monster will go after it. The armor comes with what is picked up.
  */
 fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     if (ThingFlag.SHOOTABLE !in flags || health <= 0) return
@@ -32,6 +32,7 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     }
     if (inflictor != null && ThingFlag.NO_CLIP !in flags) recoilFrom(inflictor, damage)
 
+    player?.suffer(damage, source)
     health -= damage
     if (health <= 0) return die()
 
@@ -62,7 +63,7 @@ private fun Thing.recoilFrom(inflictor: Thing, damage: Int) {
 private fun Thing.canBeAngryWith(source: Thing): Boolean =
     source !== this && source.type != ThingType.VILE && (threshold == 0 || type == ThingType.VILE)
 
-/** P_KillMobj. The count of the kills comes with the player. */
+/** P_KillMobj. */
 private fun Thing.die() {
     flags -= setOf(ThingFlag.SHOOTABLE, ThingFlag.FLOAT, ThingFlag.SKULL_FLY)
     flags += setOf(ThingFlag.CORPSE, ThingFlag.DROP_OFF)
@@ -70,6 +71,10 @@ private fun Thing.die() {
     // The monsters do it later, when they fall
     if (type == ThingType.PLAYER) flags -= ThingFlag.SOLID
     height = height shr 2
+
+    // Alone, all the dead count for the player
+    if (ThingFlag.COUNT_KILL in flags) world.player?.kills += 1
+    player?.die()
 
     val isBlownUp = health < -type.health && type.extremeDeathState != null
     enter(if (isBlownUp) type.extremeDeathState else type.deathState)

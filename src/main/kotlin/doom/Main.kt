@@ -5,20 +5,18 @@ import doom.app.Event
 import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
-import doom.math.Angle
-import doom.math.Fixed
+import doom.game.Controls
+import doom.game.TURN_LEFT
+import doom.game.TURN_RIGHT
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
-import doom.play.Thing
-import doom.play.ThingFlag
-import doom.play.ThingType
-import doom.play.World
+import doom.play.Life
+import doom.play.PLAYER_1_START
 import doom.play.buildLevel
-import doom.play.push
+import doom.play.isGhost
 import doom.play.shootBullet
-import doom.play.spawn
 import doom.play.startWorld
 import doom.play.subSectorAt
 import doom.render.Renderer
@@ -38,25 +36,10 @@ private const val DEFAULT_IWAD = "wads/doom1.wad"
 /** Where Enter leads from the title, until there are menus. */
 private const val FIRST_MAP = "E1M1"
 
-/** The type of the thing that marks where the first player starts. */
-private const val PLAYER_1_START = 1
+/** While it is held, the player goes through the walls: the doors do not open yet. */
+private val GHOST_KEY = Key('n')
 
-/** VIEWHEIGHT: from the floor to the eyes of the player. */
-private const val EYE_HEIGHT = 41
-
-/** forwardmove: what the player pushes in each tic. With the friction, it ends up in 8 units per tic. */
-private val WALK = Fixed(25 * 2048)
-
-/** What it turns in a tic. */
-private val TURN = Angle(0x0280_0000u)
-
-/** The keys of each move: the arrows of the original, and WASD for the keyboards without them. */
-private val FORWARD = setOf(Key.UP, Key('w'))
-private val BACKWARD = setOf(Key.DOWN, Key('s'))
-private val TURN_LEFT = setOf(Key.LEFT, Key('a'))
-private val TURN_RIGHT = setOf(Key.RIGHT, Key('d'))
-
-/** The tics between two shots. */
+/** The tics between two shots, until there are weapons. */
 private const val PISTOL_TICS = 19
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
@@ -77,7 +60,7 @@ fun main(args: Array<String>) {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> walk(wad, startWorld(buildLevel(MapData.read(wad, walk))))
+        walk != null -> play(wad, map = walk)
         else -> showPages(wad)
     }
 }
@@ -98,52 +81,35 @@ private fun showPages(wad: Wad) {
         draw = { screen -> screen.draw(pages[page.mod(pages.size)]) },
         isOver = { isStarting },
     )
-    if (isStarting) walk(wad, startWorld(buildLevel(MapData.read(wad, FIRST_MAP))))
+    if (isStarting) play(wad, FIRST_MAP)
 }
 
-/** Moves through a level with the arrows or WASD, until there is a player to do it. Shift goes through the walls. */
-private fun walk(wad: Wad, world: World) {
-    val level = world.level
-    val start = level.things.first { it.type == PLAYER_1_START }
-    val player = world.spawn(ThingType.PLAYER, start.x.toFixed(), start.y.toFixed())
-    player.angle = Angle.ofDegrees(start.angle)
+/** Plays a level from its beginning, and again after each death. */
+private fun play(wad: Wad, map: String) {
+    fun begin() = startWorld(buildLevel(MapData.read(wad, map)))
 
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
-    val held = mutableSetOf<Key>()
+    val controls = Controls()
+    var world = begin()
 
     everyTic(
         wad,
-        onEvent = { event ->
-            when (event) {
-                is Event.KeyDown -> held += event.key
-                is Event.KeyUp -> held -= event.key
-                Event.Quit -> {}
-            }
-        },
+        onEvent = controls::handle,
         draw = { screen ->
-            if (player.health > 0) player.obey(held)
+            // As in the original, dying means losing all that happened in the level
+            if (world.player?.life == Life.REBORN) world = begin()
+
+            val player = checkNotNull(world.player) { "$map has no place for the player" }
+            player.command = controls.command()
+            player.thing.isGhost = GHOST_KEY in controls
+            if (player.life == Life.ALIVE && player.command.isShooting && world.time % PISTOL_TICS == 0) {
+                player.thing.shootBullet(isAccurate = false)
+            }
             world.tick()
 
-            val view = View(player.x, player.y, player.z + EYE_HEIGHT.toFixed(), player.angle)
-            renderer.draw(level, view, screen)
+            renderer.draw(world.level, View(player), screen)
         },
     )
-}
-
-/** What the player does in a tic with the keys that are [held]. */
-private fun Thing.obey(held: Set<Key>) {
-    if (held.any { it in TURN_LEFT }) angle += TURN
-    if (held.any { it in TURN_RIGHT }) angle -= TURN
-    // Until the doors open, there has to be another way
-    if (Key.SHIFT in held) flags += ThingFlag.NO_CLIP else flags -= ThingFlag.NO_CLIP
-
-    // In the air there is nothing to push against
-    if (z <= floorZ) {
-        if (held.any { it in FORWARD }) push(angle, WALK)
-        if (held.any { it in BACKWARD }) push(angle, -WALK)
-    }
-    // As fast as the pistol, until there are weapons
-    if (Key('f') in held && world.time % PISTOL_TICS == 0) shootBullet(isAccurate = false)
 }
 
 /** D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. */
