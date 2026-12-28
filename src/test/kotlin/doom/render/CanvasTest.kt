@@ -2,15 +2,17 @@ package doom.render
 
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.video.Post
 import doom.video.Screen
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 @Tag("render")
 class CanvasTest {
     private val screen = Screen()
-    private val canvas = Canvas(screen, Viewport(320, 200))
+    private val canvas = Canvas(screen, Viewport(320, 200), Fuzz(ByteArray(256) { (it + 1).toByte() }))
     private val source = ByteArray(128) { it.toByte() }
 
     /** Adds 100, so the colors go past 127. */
@@ -38,6 +40,26 @@ class CanvasTest {
     fun `draws nothing when there are no rows`() {
         assertEquals(emptyList(), draw(top = 100, bottom = 99, Fixed.ZERO, Fixed.ONE))
         assertEquals(0, screen[5, 100])
+    }
+
+    @Test
+    fun `a shadow changes what was there and leaves the edges alone`() {
+        for (row in 0..199) screen[5, row] = 10
+        canvas.drawShadow(x = 5, top = 0, bottom = 199)
+
+        assertEquals(listOf(10, 10), listOf(screen[5, 0], screen[5, 199]))
+        assertEquals(11, screen[5, 1])
+        assertTrue((1..198).all { screen[5, it] > 10 })
+        assertEquals(0, screen[6, 100])
+    }
+
+    @Test
+    fun `without colors only the shadow of a post is drawn`() {
+        val posts = listOf(Post(top = 0, pixels = ByteArray(4)))
+        val one = Fixed.ONE
+        canvas.drawPosts(x = 5, posts, colors = null, Fixed.ZERO, one, one, ceilingClip = -1, floorClip = 102)
+
+        assertEquals(listOf(0, 1, 1, 0), (99..102).map { screen[5, it] }.map { minOf(it, 1) })
     }
 
     @Test

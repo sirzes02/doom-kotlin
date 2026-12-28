@@ -181,7 +181,7 @@ class Arsenal(private val player: Player) {
         gun.enter(current.attackState)
     }
 
-    /** What a weapon does when it enters a state. Those that shoot missiles are missing. */
+    /** What a weapon does when it enters a state. */
     private fun act(action: Action) {
         when (action) {
             Action.WEAPON_READY -> beReady()
@@ -196,6 +196,9 @@ class Arsenal(private val player: Player) {
             Action.FIRE_SHOTGUN -> shootBullets(SHOTGUN_PELLETS, isAccurate = false)
             Action.FIRE_SHOTGUN2 -> shootTwoBarrels()
             Action.FIRE_CHAINGUN -> shootChaingun()
+            Action.FIRE_MISSILE -> launch(ThingType.ROCKET)
+            Action.FIRE_PLASMA -> launchPlasma()
+            Action.FIRE_BFG -> launch(ThingType.BFG)
             Action.LIGHT0 -> extraLight = 0
             Action.LIGHT1 -> extraLight = 1
             Action.LIGHT2 -> extraLight = 2
@@ -291,6 +294,18 @@ class Arsenal(private val player: Player) {
             val angle = thing.angle + Angle(((random.next() - random.next()) shl 19).toUInt())
             thing.shoot(angle, BULLET_RANGE, slope + Fixed((random.next() - random.next()) shl 5), damage)
         }
+    }
+
+    /** A_FireMissile and A_FireBFG. */
+    private fun launch(type: ThingType) {
+        useAmmo()
+        thing.launch(type)
+    }
+
+    /** A_FirePlasma: its flash is one of two pictures. */
+    private fun launchPlasma() {
+        flash.enter(if (thing.world.random.next() % 2 == 0) State.PLASMAFLASH1 else State.PLASMAFLASH2)
+        launch(ThingType.PLASMA)
     }
 
     /** What A_Punch and A_Saw have in common: hits what is near, and returns its direction, or null if it misses. */

@@ -15,13 +15,13 @@ val MELEE_RANGE = 64.toFixed()
 val BULLET_RANGE = 2048.toFixed()
 
 /** How far a bullet looks for something to aim at. */
-private val AIM_RANGE = 1024.toFixed()
+internal val AIM_RANGE = 1024.toFixed()
 
 /** The steepest slope of a shot: what is seen at the edges of the screen. */
 private val MAX_SLOPE = Fixed(100 * Fixed.ONE.bits / 160)
 
-/** What is aimed at, and the slope that leads to the middle of what is seen of it. */
-class Aim(val target: Thing, val slope: Fixed)
+/** What is aimed at, the direction, and the slope that leads to the middle of what is seen of it. */
+class Aim(val target: Thing, val angle: Angle, val slope: Fixed)
 
 /** shootz: the height from which it shoots. */
 private val Thing.gunHeight: Fixed
@@ -54,7 +54,7 @@ fun Thing.aim(angle: Angle, range: Fixed): Aim? {
                 val slopes = obstacle.slopesFrom(gunHeight, distance)
                 val bottom = maxOf(slopes.start, seen.bottom)
                 val top = minOf(slopes.endInclusive, seen.top)
-                if (bottom <= top) return Aim(obstacle, Fixed((top + bottom).bits / 2))
+                if (bottom <= top) return Aim(obstacle, angle, Fixed((top + bottom).bits / 2))
             }
 
             is Thing -> {}
@@ -137,16 +137,18 @@ private fun World.spawnHit(type: ThingType, x: Fixed, y: Fixed, z: Fixed, speed:
 
     return spawn(type, x, y, height).apply {
         momentumZ = speed.toFixed()
-        tics = maxOf(1, tics - (random.next() and 3))
+        varyTics()
     }
 }
 
-/** P_BulletSlope: aims ahead, and if there is nothing, a bit to the left and to the right. */
-internal fun Thing.bulletSlope(): Fixed {
+/** Aims ahead, and if there is nothing, a bit to the left and to the right. */
+internal fun Thing.findAim(): Aim? {
     val aside = Angle(1u shl 26)
-    return sequenceOf(angle, angle + aside, angle - aside).firstNotNullOfOrNull { aim(it, AIM_RANGE) }?.slope
-        ?: Fixed.ZERO
+    return sequenceOf(angle, angle + aside, angle - aside).firstNotNullOfOrNull { aim(it, AIM_RANGE) }
 }
+
+/** P_BulletSlope. */
+internal fun Thing.bulletSlope(): Fixed = findAim()?.slope ?: Fixed.ZERO
 
 /** P_GunShot: one bullet. If it is not accurate, it goes a bit to one side. */
 fun Thing.shootBullet(isAccurate: Boolean, slope: Fixed = bulletSlope()) {

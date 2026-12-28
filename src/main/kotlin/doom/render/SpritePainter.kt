@@ -6,6 +6,7 @@ import doom.math.Fixed
 import doom.math.toFixed
 import doom.play.Sector
 import doom.play.Thing
+import doom.play.ThingFlag
 
 /** vissprite_t: a sprite placed on the screen. The original has room for 128, and does not draw the rest. */
 private class VisibleSprite(
@@ -14,7 +15,8 @@ private class VisibleSprite(
     val left: Int,
     val columns: IntRange,
     val scale: Fixed,
-    val colors: ByteArray,
+    /** Null for a shadow. */
+    val colors: ByteArray?,
 ) {
     val top = thing.z + view.patch.topOffset.toFixed()
 }
@@ -64,7 +66,12 @@ internal class SpritePainter(
             left,
             columns = maxOf(left, 0)..minOf(right, viewport.width - 1),
             scale,
-            colors = if (thing.state.isBright) colorMaps.brightest else colorMaps.forWall(light, scale, viewport.width),
+            colors =
+                when {
+                    ThingFlag.SHADOW in thing.flags -> null
+                    thing.state.isBright -> colorMaps.brightest
+                    else -> colorMaps.forWall(light, scale, viewport.width)
+                },
         )
     }
 

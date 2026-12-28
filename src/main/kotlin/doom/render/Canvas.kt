@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/r_draw.c (R_DrawColumn, R_DrawSpan) and r_things.c (R_DrawMaskedColumn)
+// Ported from linuxdoom-1.10/r_draw.c (R_DrawColumn, R_DrawFuzzColumn, R_DrawSpan) and r_things.c (R_DrawMaskedColumn)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render
 
@@ -8,7 +8,7 @@ import doom.video.Post
 import doom.video.Screen
 
 /** Draws in the part of the [screen] that shows the level. */
-class Canvas(private val screen: Screen, private val viewport: Viewport) {
+class Canvas(private val screen: Screen, private val viewport: Viewport, private val fuzz: Fuzz) {
     /**
      * R_DrawColumn: draws the rows from [top] to [bottom] of the column [x].
      *
@@ -27,15 +27,26 @@ class Canvas(private val screen: Screen, private val viewport: Viewport) {
         }
     }
 
+    /** R_DrawFuzzColumn: the same rows, but only their shadow. */
+    fun drawShadow(x: Int, top: Int, bottom: Int) {
+        val pixels = screen.pixels
+
+        // The first and the last row do not have another one at both sides
+        for (row in maxOf(top, 1)..minOf(bottom, viewport.height - 2)) {
+            val position = row * Screen.WIDTH + x
+            pixels[position] = fuzz.colorAt(position, pixels)
+        }
+    }
+
     /**
      * R_DrawMaskedColumn: draws a column with holes at a [scale], in the rows between [ceilingClip] and [floorClip].
      *
-     * [middle] is the point of the picture that falls in the center of the view.
+     * [middle] is the point of the picture that falls in the center of the view. Without [colors], it is a shadow.
      */
     fun drawPosts(
         x: Int,
         posts: List<Post>,
-        colors: ByteArray,
+        colors: ByteArray?,
         middle: Fixed,
         scale: Fixed,
         step: Fixed,
@@ -47,18 +58,14 @@ class Canvas(private val screen: Screen, private val viewport: Viewport) {
         for (post in posts) {
             val postTop = pictureTop + Fixed(scale.bits * post.top)
             val postBottom = postTop + Fixed(scale.bits * post.pixels.size)
-            val top = (postTop + Fixed.ONE - Fixed(1)).toInt()
-            val bottom = (postBottom - Fixed(1)).toInt()
+            val top = maxOf((postTop + Fixed.ONE - Fixed(1)).toInt(), ceilingClip + 1)
+            val bottom = minOf((postBottom - Fixed(1)).toInt(), floorClip - 1)
 
-            drawColumn(
-                x,
-                maxOf(top, ceilingClip + 1),
-                minOf(bottom, floorClip - 1),
-                post.source,
-                colors,
-                middle - post.top.toFixed(),
-                step,
-            )
+            if (colors == null) {
+                drawShadow(x, top, bottom)
+            } else {
+                drawColumn(x, top, bottom, post.source, colors, middle - post.top.toFixed(), step)
+            }
         }
     }
 

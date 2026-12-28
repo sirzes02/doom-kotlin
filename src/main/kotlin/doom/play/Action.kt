@@ -87,13 +87,14 @@ enum class Action {
 /** The damage of a barrel or a rocket in the center of the explosion. */
 private const val BLAST_POWER = 128
 
-/** Does the [action] of a state. Those that are missing come with the sounds, the monsters and the weapons. */
+/** Does the [action] of a state. Those that are missing come with the sounds and the monsters. */
 internal fun Thing.act(action: Action) {
     when (action) {
         // A_Explode: to blame is the one that hit the barrel before, if it did not break with the first hit
         Action.EXPLODE -> explode(BLAST_POWER, source = target)
         // A_Fall: from now on, the others can walk over it
         Action.FALL -> flags -= ThingFlag.SOLID
+        Action.BFG_SPRAY -> spray()
         else -> {}
     }
 }

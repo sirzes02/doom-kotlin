@@ -41,6 +41,10 @@ class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int =
     val brightest: ByteArray
         get() = maps.first()
 
+    /** The one of the shadows: a bit darker than the light of the day. */
+    val shadow: ByteArray
+        get() = maps[6]
+
     companion object {
         private const val SIZE = 256
 

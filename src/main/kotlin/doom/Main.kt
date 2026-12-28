@@ -11,9 +11,12 @@ import doom.game.TURN_RIGHT
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
+import doom.play.Ammo
+import doom.play.Arsenal
 import doom.play.Level
 import doom.play.Life
 import doom.play.PLAYER_1_START
+import doom.play.Weapon
 import doom.play.buildLevel
 import doom.play.isGhost
 import doom.play.startWorld
@@ -36,6 +39,9 @@ private const val FIRST_MAP = "E1M1"
 
 /** While it is held, the player goes through the walls: the doors do not open yet. */
 private val GHOST_KEY = Key('n')
+
+/** It gives the weapons of the first episode: they cannot be picked up yet. */
+private val GIFT_KEY = Key('g')
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
@@ -97,11 +103,19 @@ private fun play(wad: Wad, map: String) {
             val player = checkNotNull(world.player) { "$map has no place for the player" }
             player.command = controls.command()
             player.thing.isGhost = GHOST_KEY in controls
+            if (GIFT_KEY in controls) player.arsenal.fill()
             world.tick()
 
             renderer.draw(player, screen)
         },
     )
+}
+
+private fun Arsenal.fill() {
+    owned += listOf(Weapon.SHOTGUN, Weapon.CHAINGUN, Weapon.ROCKET_LAUNCHER, Weapon.CHAINSAW)
+    this[Ammo.CLIP] = 200
+    this[Ammo.SHELL] = 50
+    this[Ammo.MISSILE] = 50
 }
 
 /** D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. */

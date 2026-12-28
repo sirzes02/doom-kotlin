@@ -5,14 +5,19 @@ package doom.play
 import doom.math.BoundingBox
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.render.SKY_FLAT
 
 /** The highest step that can be climbed, and the deepest one that a monster dares to go down. */
 internal val MAX_STEP = 24.toFixed()
 
-/** What a thing would find in a place. The original leaves it in global variables: tmfloorz, tmceilingz... */
-class Spot(sector: Sector) {
+/** What a thing would find in ([x], [y]). The original leaves it in global variables: tmfloorz, tmceilingz... */
+class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
     /** If there is a wall or a solid thing. Then what follows can be incomplete. */
     var isBlocked = false
+        internal set
+
+    /** The thing that is in the way, if that is what blocks it. */
+    var thing: Thing? = null
         internal set
 
     /** The highest floor and the lowest ceiling that the thing would touch, and not only those of its center. */
@@ -26,13 +31,21 @@ class Spot(sector: Sector) {
     var lowestFloor = sector.floorHeight
         private set
 
+    /** If the lowest ceiling is that of a line with the sky behind it: a missile does not explode there. */
+    var isUnderSky = false
+        private set
+
     /** The lines that do something when they are crossed. */
     val specialLines: List<Line>
         field = mutableListOf()
 
     /** P_LineOpening: the thing would be over [line], and so in the sectors of both sides. */
     internal fun add(line: Line, front: Sector, back: Sector) {
-        ceiling = minOf(ceiling, front.ceilingHeight, back.ceilingHeight)
+        val top = minOf(front.ceilingHeight, back.ceilingHeight)
+        if (top < ceiling) {
+            ceiling = top
+            isUnderSky = back.ceilingFlat == SKY_FLAT
+        }
         floor = maxOf(floor, front.floorHeight, back.floorHeight)
         lowestFloor = minOf(lowestFloor, front.floorHeight, back.floorHeight)
 
@@ -43,13 +56,16 @@ class Spot(sector: Sector) {
 /** P_CheckPosition: what the thing would find with its center in ([x], [y]). It does not move it. */
 fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
     val level = world.level
-    val spot = Spot(level.bsp.subSectorAt(x, y).sector)
+    val spot = Spot(x, y, level.bsp.subSectorAt(x, y).sector)
     if (ThingFlag.NO_CLIP in flags) return spot
 
     val box = BoundingBox.around(x, y, type.radius)
     level.blockMap.forEachThingNear(box) { other ->
-        if (other !== this && other.isTouchedFrom(x, y, type.radius) && ThingFlag.SOLID in other.flags) {
-            return spot.apply { isBlocked = true }
+        if (other !== this && other.isTouchedFrom(x, y, type.radius) && stopsAt(other)) {
+            return spot.apply {
+                isBlocked = true
+                thing = other
+            }
         }
     }
     level.blockMap.forEachLineNear(box) { line ->
@@ -68,17 +84,22 @@ private fun Thing.isTouchedFrom(x: Fixed, y: Fixed, radius: Fixed): Boolean {
     return (this.x - x).absoluteValue < distance && (this.y - y).absoluteValue < distance
 }
 
+private fun Thing.stopsAt(other: Thing): Boolean =
+    if (ThingFlag.MISSILE in flags) isStoppedBy(other) else ThingFlag.SOLID in other.flags
+
 /** Some lines stop the things although there is a hole. The missiles go through them. */
 private fun Thing.stopsAt(line: Line): Boolean =
     ThingFlag.MISSILE !in flags &&
         (line.has(LineFlag.BLOCKING) || type != ThingType.PLAYER && line.has(LineFlag.BLOCK_MONSTERS))
 
 /** P_TryMove: goes to ([x], [y]) if it fits there. */
-fun Thing.tryMove(x: Fixed, y: Fixed): Boolean {
-    val spot = spotAt(x, y)
+fun Thing.tryMove(x: Fixed, y: Fixed): Boolean = tryMove(spotAt(x, y))
+
+/** The same with what [spotAt] found, for those that also want to know why they do not fit. */
+internal fun Thing.tryMove(spot: Spot): Boolean {
     if (spot.isBlocked || !fitsIn(spot)) return false
 
-    moveTo(x, y, spot.floor, spot.ceiling)
+    moveTo(spot.x, spot.y, spot.floor, spot.ceiling)
     return true
 }
 

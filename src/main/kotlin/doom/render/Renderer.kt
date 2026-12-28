@@ -14,6 +14,7 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
     private val flats = Flats(wad)
     private val sprites = Sprites.read(wad)
     private val colorMaps = ColorMaps.read(wad["COLORMAP"])
+    private val fuzz = Fuzz(colorMaps.shadow)
 
     /** R_RenderPlayerView: what the [player] sees, with its weapon. */
     fun draw(player: Player, screen: Screen) {
@@ -21,11 +22,12 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
         val colorMaps = colorMaps.withExtraLight(player.arsenal.extraLight)
 
         draw(thing.world.level, View(player), screen, colorMaps)
-        WeaponPainter(viewport, Canvas(screen, viewport), sprites, colorMaps).paint(player.arsenal, thing.sector.light)
+        WeaponPainter(viewport, Canvas(screen, viewport, fuzz), sprites, colorMaps)
+            .paint(player.arsenal, thing.sector.light)
     }
 
     fun draw(level: Level, view: View, screen: Screen, colorMaps: ColorMaps = this.colorMaps) {
-        val canvas = Canvas(screen, viewport)
+        val canvas = Canvas(screen, viewport, fuzz)
         val planes = Planes(viewport.width)
         val walls = Walls(view, viewport, canvas, textures, colorMaps, planes)
         val spritePainter = SpritePainter(view, viewport, canvas, sprites, colorMaps)

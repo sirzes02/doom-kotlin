@@ -32,7 +32,7 @@ fun Thing.push(angle: Angle, force: Fixed) {
     momentumY += force * angle.sin
 }
 
-/** P_XYMovement. The missiles and the skulls, that do something else when they hit, come with the attacks. */
+/** P_XYMovement. The skulls, that do something else when they hit, come with the monsters. */
 internal fun Thing.moveAlong() {
     momentumX = momentumX.coerceIn(-MAX_SPEED, MAX_SPEED)
     momentumY = momentumY.coerceIn(-MAX_SPEED, MAX_SPEED)
@@ -47,12 +47,18 @@ internal fun Thing.moveAlong() {
         leftX = if (isLong) leftX shr 1 else Fixed.ZERO
         leftY = if (isLong) leftY shr 1 else Fixed.ZERO
 
-        if (!tryMove(x + stepX, y + stepY)) {
-            if (type == ThingType.PLAYER) slide() else stop()
+        val spot = spotAt(x + stepX, y + stepY)
+        if (!tryMove(spot)) {
+            when {
+                type == ThingType.PLAYER -> slide()
+                ThingFlag.MISSILE !in flags -> stop()
+                spot.isUnderSky -> return remove()
+                else -> crash(spot)
+            }
         }
     } while (leftX != Fixed.ZERO || leftY != Fixed.ZERO)
 
-    if (z <= floorZ && !isSlidingOff) slowDown()
+    if (z <= floorZ && !isSlidingOff && ThingFlag.MISSILE !in flags) slowDown()
 }
 
 /** If it is a corpse with a part of it over a step, that goes on until it falls. */
@@ -62,7 +68,7 @@ private val Thing.isSlidingOff: Boolean
             floorZ != sector.floorHeight &&
             (momentumX.absoluteValue > SLIDE_SPEED || momentumY.absoluteValue > SLIDE_SPEED)
 
-private fun Thing.stop() {
+internal fun Thing.stop() {
     momentumX = Fixed.ZERO
     momentumY = Fixed.ZERO
 }
@@ -82,6 +88,10 @@ private fun Thing.slowDown() {
     momentumY *= FRICTION
 }
 
+/** The cube of the last boss also flies, but goes through everything. */
+private val Thing.canBurst: Boolean
+    get() = ThingFlag.MISSILE in flags && ThingFlag.NO_CLIP !in flags
+
 /** P_ZMovement: falls until the floor, and does not go through the ceiling. */
 internal fun Thing.riseOrFall() {
     if (z < floorZ) player?.climb(floorZ - z)
@@ -91,6 +101,7 @@ internal fun Thing.riseOrFall() {
         z = floorZ
         if (momentumZ < -HARD_LANDING) player?.land(momentumZ)
         momentumZ = maxOf(momentumZ, Fixed.ZERO)
+        if (canBurst) return burst()
     } else if (ThingFlag.NO_GRAVITY !in flags) {
         // The first tic counts double
         momentumZ -= if (momentumZ == Fixed.ZERO) GRAVITY + GRAVITY else GRAVITY
@@ -99,6 +110,7 @@ internal fun Thing.riseOrFall() {
     if (z + height > ceilingZ) {
         z = ceilingZ - height
         momentumZ = minOf(momentumZ, Fixed.ZERO)
+        if (canBurst) burst()
     }
 }
 

@@ -80,8 +80,7 @@ private fun Thing.die() {
 
     val isBlownUp = health < -type.health && type.extremeDeathState != null
     enter(if (isBlownUp) type.extremeDeathState else type.deathState)
-    // So that those that die together do not fall all at once
-    tics = maxOf(1, tics - (world.random.next() and 3))
+    varyTics()
 
     type.loot?.let { world.spawn(it, x, y).flags += ThingFlag.DROPPED }
 }

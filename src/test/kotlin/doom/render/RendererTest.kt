@@ -14,6 +14,8 @@ import doom.wad.Wad
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
@@ -76,6 +78,7 @@ class RendererTest {
                     },
                 "S_START" to ByteArray(0),
                 "TROOA0" to sprite(),
+                "SARGA0" to sprite(),
                 "PISGA0" to sprite(WEAPON),
                 "S_END" to ByteArray(0),
                 "FLOOR" to flat(FLOOR),
@@ -99,7 +102,7 @@ class RendererTest {
         Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT)).draw(level, view, screen)
     }
 
-    private fun monsterAt(x: Int) = listOf(MapThing(x, y = 32, angle = 0, type = 3001, options = 7))
+    private fun monsterAt(x: Int, type: Int = 3001) = listOf(MapThing(x, y = 32, angle = 0, type, options = 7))
 
     @Test
     fun `the weapon comes up from below`() {
@@ -137,6 +140,17 @@ class RendererTest {
         draw(twoRooms(monsterAt(x = 4)), x = 112, Angle.DEG_180)
 
         assertEquals(listOf(CEILING, WALL, MONSTER, FLOOR), colorsAt(160))
+    }
+
+    @Test
+    fun `a spectre only stirs what is behind it`() {
+        draw(twoRooms(), x = 112, Angle.DEG_180)
+        val empty = screen.pixels.toList()
+        draw(twoRooms(monsterAt(x = 4, type = 58)), x = 112, Angle.DEG_180)
+
+        assertTrue(MONSTER.toByte() !in screen.pixels)
+        // The edge between the wall and the floor is not straight any more
+        assertNotEquals(empty, screen.pixels.toList())
     }
 
     @Test

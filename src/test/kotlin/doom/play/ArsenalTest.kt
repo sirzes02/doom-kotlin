@@ -159,6 +159,35 @@ class ArsenalTest {
     }
 
     @Test
+    fun `three weapons shoot missiles`() {
+        order(Command(), tics = changeTics)
+        arsenal[Ammo.MISSILE] = 5
+        arsenal[Ammo.CELL] = 100
+
+        fun launchedBy(weapon: Weapon, tics: Int): List<ThingType> {
+            // The one before can be still shooting
+            order(Command(), tics = 40)
+            take(weapon)
+            val before = world.thinkers.toSet()
+            repeat(tics) {
+                order(Command(isShooting = true))
+                // Before it hits something
+                val missiles = (world.thinkers - before).filterIsInstance<Thing>().map { it.type }
+                if (missiles.isNotEmpty()) return missiles
+            }
+            return emptyList()
+        }
+
+        assertEquals(listOf(ThingType.PLASMA), launchedBy(Weapon.PLASMA_RIFLE, tics = 5))
+        assertTrue(flash.state in setOf(State.PLASMAFLASH1, State.PLASMAFLASH2))
+        assertEquals(99, arsenal[Ammo.CELL])
+        assertEquals(listOf(ThingType.BFG), launchedBy(Weapon.BFG, tics = 40))
+        assertEquals(59, arsenal[Ammo.CELL])
+        assertEquals(listOf(ThingType.ROCKET), launchedBy(Weapon.ROCKET_LAUNCHER, tics = 15))
+        assertEquals(4, arsenal[Ammo.MISSILE])
+    }
+
+    @Test
     fun `a punch turns the player to its victim`() {
         val monster = spawnMonster(x = 70)
         order(Command(), tics = changeTics)

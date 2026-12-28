@@ -84,6 +84,8 @@ class Thing(
     /** P_MobjThinker: first it moves, and then it goes on with its states. */
     override fun think() {
         if (momentumX != Fixed.ZERO || momentumY != Fixed.ZERO) moveAlong()
+        // A missile that gets to the sky
+        if (isRemoved) return
         if (z != floorZ || momentumZ != Fixed.ZERO) riseOrFall()
 
         if (tics == FOREVER) return
@@ -103,6 +105,11 @@ class Thing(
         } while (tics == 0)
     }
 
+    /** So that those that start together do not change all at once. */
+    internal fun varyTics() {
+        tics = maxOf(1, tics - (world.random.next() and 3))
+    }
+
     /** P_RemoveMobj. */
     override fun remove() {
         super.remove()
@@ -118,6 +125,13 @@ class Thing(
         this.ceilingZ = ceilingZ
         sector = world.level.bsp.subSectorAt(x, y).sector
         link()
+    }
+
+    /** The part of P_CheckMissileSpawn that moves the missile. It is still in the lists of where it was. */
+    internal fun advanceHalf() {
+        x += momentumX shr 1
+        y += momentumY shr 1
+        z += momentumZ shr 1
     }
 
     /** P_SetThingPosition: puts it in the lists of what is in each place. */

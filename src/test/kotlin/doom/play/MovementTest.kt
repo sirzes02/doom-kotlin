@@ -5,6 +5,7 @@ import doom.math.toFixed
 import doom.testsupport.twoRooms
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -94,6 +95,15 @@ class MovementTest {
         spawn(ThingType.BARREL, x = 96)
         assertFalse(player.tryMove(x = 71, y = 32))
         assertTrue(player.tryMove(x = 70, y = 32))
+    }
+
+    @Test
+    fun `tells which thing is in the way`() {
+        val barrel = spawn(ThingType.BARREL, x = 96)
+
+        assertEquals(barrel, player.spotAt(80.toFixed(), 32.toFixed()).thing)
+        assertNull(player.spotAt(40.toFixed(), 32.toFixed()).thing)
+        assertNull(player.spotAt(2.toFixed(), 32.toFixed()).thing)
     }
 
     @Test

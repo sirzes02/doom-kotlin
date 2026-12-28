@@ -48,5 +48,6 @@ class ColorMapsTest {
 
         assertEquals(listOf(0, 13, 20, 20), distances.map { colorMaps.forPlane(light = 160, it)[0].toInt() })
         assertEquals(0, colorMaps.brightest[0])
+        assertEquals(6, colorMaps.shadow[0])
     }
 }

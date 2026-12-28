@@ -59,7 +59,7 @@ At the end: the game can be played.
 - [x] `p_inter` (damage and death), `p_map` (explosions) → `doom.play` (`Damage`): default values that use other parameters, null as a meaning, sets of flags
 - [x] `d_player.h`, `d_ticcmd.h`, `p_user`, `g_game` (from the keys to the commands) → `doom.play`, `doom.game.Controls`: property delegates
 - [x] `d_items`, `p_pspr`, `r_things` (the weapon) → `doom.play.Arsenal`, `doom.render.WeaponPainter`: `inner` classes, `EnumMap`
-- [ ] `p_mobj` (the missiles), `p_pspr` (the weapons that shoot them), `r_draw` (shadows and colors of the players) → `doom.play`, `doom.render`
+- [x] `p_mobj` (the missiles), `p_pspr` (the weapons that shoot them), `r_draw` (the shadows) → `doom.play` (`Missile`), `doom.render` (`Fuzz`): `this` with the name of an extension, overloads, a string as a table. The colors of the other players are left out: there are no network games
 - [ ] `p_inter` (what is picked up), `p_enemy` → `doom.play`
 - [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights` (what the lines turn on and off), `p_switch`, `p_telept` → `doom.play`: `sealed` hierarchies
 
