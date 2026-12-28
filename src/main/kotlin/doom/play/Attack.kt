@@ -25,14 +25,14 @@ class Aim(val target: Thing, val slope: Fixed)
 
 /** shootz: the height from which it shoots. */
 private val Thing.gunHeight: Fixed
-    get() = z + (type.height shr 1) + 8.toFixed()
+    get() = z + (height shr 1) + 8.toFixed()
 
 private fun Thing.pathAhead(angle: Angle, range: Fixed): Path =
     world.level.pathBetween(x, y, x + angle.cos * range, y + angle.sin * range)
 
 /** The slopes that lead to a thing at this [distance]. */
-private fun Thing.slopesFrom(height: Fixed, distance: Fixed): ClosedRange<Fixed> =
-    (z - height) / distance..(z + type.height - height) / distance
+private fun Thing.slopesFrom(gunHeight: Fixed, distance: Fixed): ClosedRange<Fixed> =
+    (z - gunHeight) / distance..(z + height - gunHeight) / distance
 
 /** P_AimLineAttack: the first thing in that direction that can be shot, or null if there is none. */
 fun Thing.aim(angle: Angle, range: Fixed): Aim? {
@@ -62,7 +62,7 @@ fun Thing.aim(angle: Angle, range: Fixed): Aim? {
 
 private fun Thing.canBeShotBy(shooter: Thing): Boolean = this !== shooter && ThingFlag.SHOOTABLE in flags
 
-/** P_LineAttack: what is hit first loses blood or gives off smoke. The [damage] itself comes with p_inter. */
+/** P_LineAttack: what is hit first loses blood or gives off smoke, and takes the [damage]. */
 fun Thing.shoot(angle: Angle, range: Fixed, slope: Fixed, damage: Int) {
     val path = pathAhead(angle, range)
 
@@ -81,14 +81,18 @@ fun Thing.shoot(angle: Angle, range: Fixed, slope: Fixed, damage: Int) {
                     if (!obstacle.isSkyAt(z)) world.spawnPuff(x, y, z, isMelee = range == MELEE_RANGE)
                 }
 
-            is Thing if obstacle.canBeShotBy(this) && slope in obstacle.slopesFrom(gunHeight, distance) ->
-                return crossing.before(gap = 10) { x, y, z ->
+            is Thing if obstacle.canBeShotBy(this) && slope in obstacle.slopesFrom(gunHeight, distance) -> {
+                crossing.before(gap = 10) { x, y, z ->
                     if (ThingFlag.NO_BLOOD in obstacle.flags) {
                         world.spawnPuff(x, y, z, isMelee = range == MELEE_RANGE)
                     } else {
                         world.spawnBlood(x, y, z, damage)
                     }
                 }
+                // A shot without damage does not even wake it up
+                if (damage != 0) obstacle.hurt(damage, inflictor = this)
+                return
+            }
 
             else -> {}
         }

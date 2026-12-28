@@ -47,6 +47,17 @@ class BlockMap(
         }
     }
 
+    /** The things of the squares that [box] touches, row by row. What happens to them does not change this list. */
+    fun thingsAround(box: BoundingBox): List<Thing> = buildList {
+        val columns = blockOf(box.left - left)..blockOf(box.right - left)
+
+        for (row in blockOf(box.bottom - bottom)..blockOf(box.top - bottom)) {
+            for (column in columns) {
+                if (column in 0..<width && row in 0..<height) addAll(things[row * width + column].asReversed())
+            }
+        }
+    }
+
     /** The lines of the squares that a [path] goes through, in order. A long line can come more than once. */
     fun linesAlong(path: Path): Sequence<Line> = blocksAlong(path).flatMap { lines[it] }
 

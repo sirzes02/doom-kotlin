@@ -85,9 +85,9 @@ fun Thing.tryMove(x: Fixed, y: Fixed): Boolean {
 private fun Thing.fitsIn(spot: Spot): Boolean =
     when {
         ThingFlag.NO_CLIP in flags -> true
-        spot.ceiling - spot.floor < type.height -> false
+        spot.ceiling - spot.floor < height -> false
         // Something that is teleported does not come walking
-        ThingFlag.TELEPORT !in flags && (spot.ceiling - z < type.height || spot.floor - z > MAX_STEP) -> false
+        ThingFlag.TELEPORT !in flags && (spot.ceiling - z < height || spot.floor - z > MAX_STEP) -> false
         ThingFlag.DROP_OFF in flags || ThingFlag.FLOAT in flags -> true
         else -> spot.floor - spot.lowestFloor <= MAX_STEP
     }

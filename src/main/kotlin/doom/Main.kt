@@ -11,6 +11,7 @@ import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
+import doom.play.Thing
 import doom.play.ThingFlag
 import doom.play.ThingType
 import doom.play.World
@@ -49,6 +50,12 @@ private val WALK = Fixed(25 * 2048)
 /** What it turns in a tic. */
 private val TURN = Angle(0x0280_0000u)
 
+/** The keys of each move: the arrows of the original, and WASD for the keyboards without them. */
+private val FORWARD = setOf(Key.UP, Key('w'))
+private val BACKWARD = setOf(Key.DOWN, Key('s'))
+private val TURN_LEFT = setOf(Key.LEFT, Key('a'))
+private val TURN_RIGHT = setOf(Key.RIGHT, Key('d'))
+
 /** The tics between two shots. */
 private const val PISTOL_TICS = 19
 
@@ -75,7 +82,7 @@ fun main(args: Array<String>) {
     }
 }
 
-/** The pages of the title, turned with the left and right arrows. Enter leads to the first map. */
+/** The pages of the title, turned with the left and right arrows, or with A and D. Enter leads to the first map. */
 private fun showPages(wad: Wad) {
     val pages = listOf("TITLEPIC", "CREDIT", "HELP1", "HELP2").mapNotNull { wad.find(it) }.map { Patch.read(it) }
     var page = 0
@@ -84,8 +91,8 @@ private fun showPages(wad: Wad) {
     everyTic(
         wad,
         onEvent = { event ->
-            if (event == Event.KeyDown(Key.LEFT)) page--
-            if (event == Event.KeyDown(Key.RIGHT)) page++
+            if (event is Event.KeyDown && event.key in TURN_LEFT) page--
+            if (event is Event.KeyDown && event.key in TURN_RIGHT) page++
             if (event == Event.KeyDown(Key.ENTER)) isStarting = true
         },
         draw = { screen -> screen.draw(pages[page.mod(pages.size)]) },
@@ -94,7 +101,7 @@ private fun showPages(wad: Wad) {
     if (isStarting) walk(wad, startWorld(buildLevel(MapData.read(wad, FIRST_MAP))))
 }
 
-/** Moves through a level with the arrows, until there is a player to do it. With Shift the walls do not stop it. */
+/** Moves through a level with the arrows or WASD, until there is a player to do it. Shift goes through the walls. */
 private fun walk(wad: Wad, world: World) {
     val level = world.level
     val start = level.things.first { it.type == PLAYER_1_START }
@@ -114,24 +121,29 @@ private fun walk(wad: Wad, world: World) {
             }
         },
         draw = { screen ->
-            if (Key.LEFT in held) player.angle += TURN
-            if (Key.RIGHT in held) player.angle -= TURN
-            // Until the doors open, there has to be another way
-            if (Key.SHIFT in held) player.flags += ThingFlag.NO_CLIP else player.flags -= ThingFlag.NO_CLIP
-
-            // In the air there is nothing to push against
-            if (player.z <= player.floorZ) {
-                if (Key.UP in held) player.push(player.angle, WALK)
-                if (Key.DOWN in held) player.push(player.angle, -WALK)
-            }
-            // As fast as the pistol, until there are weapons
-            if (Key('f') in held && world.time % PISTOL_TICS == 0) player.shootBullet(isAccurate = false)
+            if (player.health > 0) player.obey(held)
             world.tick()
 
             val view = View(player.x, player.y, player.z + EYE_HEIGHT.toFixed(), player.angle)
             renderer.draw(level, view, screen)
         },
     )
+}
+
+/** What the player does in a tic with the keys that are [held]. */
+private fun Thing.obey(held: Set<Key>) {
+    if (held.any { it in TURN_LEFT }) angle += TURN
+    if (held.any { it in TURN_RIGHT }) angle -= TURN
+    // Until the doors open, there has to be another way
+    if (Key.SHIFT in held) flags += ThingFlag.NO_CLIP else flags -= ThingFlag.NO_CLIP
+
+    // In the air there is nothing to push against
+    if (z <= floorZ) {
+        if (held.any { it in FORWARD }) push(angle, WALK)
+        if (held.any { it in BACKWARD }) push(angle, -WALK)
+    }
+    // As fast as the pistol, until there are weapons
+    if (Key('f') in held && world.time % PISTOL_TICS == 0) shootBullet(isAccurate = false)
 }
 
 /** D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. */

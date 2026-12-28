@@ -17,6 +17,9 @@ private val STOP_SPEED = Fixed(0x1000)
 
 private val GRAVITY = Fixed.ONE
 
+/** Above this, a corpse does not stop on the edge of a step. */
+private val SLIDE_SPEED = Fixed(Fixed.ONE.bits / 4)
+
 /** The part of the way that is left before a wall, so as not to touch it. */
 private val GAP = Fixed(0x800)
 
@@ -46,8 +49,15 @@ internal fun Thing.moveAlong() {
         }
     } while (leftX != Fixed.ZERO || leftY != Fixed.ZERO)
 
-    if (z <= floorZ) slowDown()
+    if (z <= floorZ && !isSlidingOff) slowDown()
 }
+
+/** If it is a corpse with a part of it over a step, that goes on until it falls. */
+private val Thing.isSlidingOff: Boolean
+    get() =
+        ThingFlag.CORPSE in flags &&
+            floorZ != sector.floorHeight &&
+            (momentumX.absoluteValue > SLIDE_SPEED || momentumY.absoluteValue > SLIDE_SPEED)
 
 private fun Thing.stop() {
     momentumX = Fixed.ZERO
@@ -73,8 +83,8 @@ internal fun Thing.riseOrFall() {
         momentumZ -= if (momentumZ == Fixed.ZERO) GRAVITY + GRAVITY else GRAVITY
     }
 
-    if (z + type.height > ceilingZ) {
-        z = ceilingZ - type.height
+    if (z + height > ceilingZ) {
+        z = ceilingZ - height
         momentumZ = minOf(momentumZ, Fixed.ZERO)
     }
 }
@@ -124,7 +134,7 @@ private fun Thing.isWall(line: Line): Boolean {
     val back = line.left?.sector ?: return true
     val floor = maxOf(front.floorHeight, back.floorHeight)
     val ceiling = minOf(front.ceilingHeight, back.ceilingHeight)
-    return ceiling - floor < type.height || ceiling - z < type.height || floor - z > MAX_STEP
+    return ceiling - floor < height || ceiling - z < height || floor - z > MAX_STEP
 }
 
 /** P_HitSlideLine: the momentum becomes the part of the move that goes in the direction of the [line]. */

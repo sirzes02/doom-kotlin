@@ -41,7 +41,10 @@ class Thing(
     /** Those of its type at first, but each thing changes its own. */
     val flags: MutableSet<ThingFlag> = EnumSet.noneOf(ThingFlag::class.java).apply { addAll(type.flags) }
 
-    var z = z ?: if (ThingFlag.SPAWN_CEILING in flags) ceilingZ - type.height else floorZ
+    /** That of its type while it lives. A corpse is lower. */
+    var height = type.height
+
+    var z = z ?: if (ThingFlag.SPAWN_CEILING in flags) ceilingZ - height else floorZ
 
     /** What it moves in each tic. */
     var momentumX = Fixed.ZERO
@@ -49,6 +52,17 @@ class Thing(
     var momentumZ = Fixed.ZERO
 
     var angle = Angle.ZERO
+
+    var health = type.health
+
+    /** Whom it attacks, or who is to blame for what it does. It can be dead, or even out of the level. */
+    var target: Thing? = null
+
+    /** While it is not 0, it does not change its target. */
+    var threshold = 0
+
+    /** The tics that it waits before it attacks. */
+    var reactionTime = type.reactionTime
 
     /** The things of its square of the map, if it is in one. */
     private var block: MutableList<Thing>? = null
@@ -80,6 +94,7 @@ class Thing(
         do {
             this.state = next ?: return remove()
             tics = next.tics
+            next.action?.let { act(it) }
             next = next.next
         } while (tics == 0)
     }

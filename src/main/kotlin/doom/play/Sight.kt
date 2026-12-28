@@ -33,8 +33,8 @@ fun Thing.sees(other: Thing): Boolean {
     val level = world.level
     if (level.reject[sector, other.sector]) return false
 
-    val eyes = z + type.height - (type.height shr 2)
-    val slopes = SlopeRange(eyes, bottom = other.z - eyes, top = other.z + other.type.height - eyes)
+    val eyes = z + height - (height shr 2)
+    val slopes = SlopeRange(eyes, bottom = other.z - eyes, top = other.z + other.height - eyes)
     return Look(Path(x, y, other.x - x, other.y - y), slopes).crosses(level.bsp)
 }
 

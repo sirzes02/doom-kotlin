@@ -1,12 +1,11 @@
-// Ported from linuxdoom-1.10/info.c (the functions that the states call)
+// Ported from linuxdoom-1.10/info.c (the functions that the states call) and p_enemy.c (A_Explode, A_Fall)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
 /**
  * What a thing or a weapon does when it enters a state.
  *
- * The original has here pointers to the functions. These are only their names: who they are for, and what they do, is
- * in the files of the monsters and of the weapons.
+ * The original has here pointers to the functions. These are only their names: what each one does is in [act].
  */
 enum class Action {
     LIGHT0,
@@ -83,4 +82,18 @@ enum class Action {
     SPAWN_SOUND,
     SPAWN_FLY,
     BRAIN_EXPLODE,
+}
+
+/** The damage of a barrel or a rocket in the center of the explosion. */
+private const val BLAST_POWER = 128
+
+/** Does the [action] of a state. Those that are missing come with the sounds, the monsters and the weapons. */
+internal fun Thing.act(action: Action) {
+    when (action) {
+        // A_Explode: to blame is the one that hit the barrel before, if it did not break with the first hit
+        Action.EXPLODE -> explode(BLAST_POWER, source = target)
+        // A_Fall: from now on, the others can walk over it
+        Action.FALL -> flags -= ThingFlag.SOLID
+        else -> {}
+    }
 }
