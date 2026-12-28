@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/p_pspr.h and p_pspr.c
+// Ported from linuxdoom-1.10/p_pspr.h, p_pspr.c and p_inter.c (P_GiveAmmo, P_GiveWeapon)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
@@ -97,6 +97,8 @@ class Arsenal(private val player: Player) {
 
     private val amounts = EnumMap<Ammo, Int>(Ammo::class.java).apply { put(Ammo.CLIP, FIRST_BULLETS) }
 
+    private var hasBackpack = false
+
     /** readyweapon. */
     var current = Weapon.PISTOL
         private set
@@ -125,6 +127,57 @@ class Arsenal(private val player: Player) {
         amounts[ammo] = amount
     }
 
+    /** maxammo: the most that fits of a type. */
+    fun limitOf(ammo: Ammo): Int = if (hasBackpack) ammo.limit * 2 else ammo.limit
+
+    /** P_GiveAmmo: returns if there was room for any of it. */
+    internal fun load(ammo: Ammo, amount: Int = ammo.clip): Boolean {
+        val before = this[ammo]
+        if (before == limitOf(ammo)) return false
+
+        this[ammo] = minOf(before + amount, limitOf(ammo))
+        if (before == 0) takeOutFor(ammo)
+        return true
+    }
+
+    /** The part of P_GiveAmmo that changes a bad weapon for one that has something to shoot again. */
+    private fun takeOutFor(ammo: Ammo) {
+        val weapon =
+            when (ammo) {
+                Ammo.CLIP -> if (Weapon.CHAINGUN in owned) Weapon.CHAINGUN else Weapon.PISTOL
+                Ammo.SHELL -> Weapon.SHOTGUN
+                Ammo.CELL -> Weapon.PLASMA_RIFLE
+                Ammo.MISSILE -> Weapon.ROCKET_LAUNCHER
+            }
+        val isBetter =
+            when (current) {
+                Weapon.FIST -> true
+                Weapon.PISTOL -> ammo == Ammo.SHELL || ammo == Ammo.CELL
+                else -> false
+            }
+        if (isBetter && weapon in owned) pending = weapon
+    }
+
+    /** P_GiveWeapon: those that a monster drops have less ammunition. */
+    internal fun take(weapon: Weapon, isDropped: Boolean = false): Boolean {
+        val isLoaded = weapon.ammo?.let { load(it, if (isDropped) it.clip else it.clip * 2) } == true
+        val isNew = owned.add(weapon)
+        if (isNew) pending = weapon
+
+        return isNew || isLoaded
+    }
+
+    /** From now on twice as much fits, and there is a bit of each type inside. */
+    internal fun addBackpack() {
+        hasBackpack = true
+        for (ammo in Ammo.entries) load(ammo)
+    }
+
+    /** With the strength of the berserk, nothing is better than the fists. */
+    internal fun raiseFists() {
+        if (current != Weapon.FIST) pending = Weapon.FIST
+    }
+
     /** P_MovePsprites. */
     internal fun tick() {
         for (overlay in overlays) overlay.tick()
@@ -134,9 +187,11 @@ class Arsenal(private val player: Player) {
 
     /** The part of P_PlayerThink that changes the weapon. The keys of the fist and the shotgun have two each. */
     internal fun choose(weapon: Weapon) {
+        // With the strength, the same key changes the chainsaw for the fists
+        val wantFists = current == Weapon.CHAINSAW && Power.STRENGTH in player.powers
         val chosen =
             when {
-                weapon == Weapon.FIST && Weapon.CHAINSAW in owned -> Weapon.CHAINSAW
+                weapon == Weapon.FIST && Weapon.CHAINSAW in owned && !wantFists -> Weapon.CHAINSAW
                 weapon == Weapon.SHOTGUN && Weapon.SUPER_SHOTGUN in owned && current != Weapon.SUPER_SHOTGUN ->
                     Weapon.SUPER_SHOTGUN
 
@@ -309,9 +364,9 @@ class Arsenal(private val player: Player) {
     }
 
     /** What A_Punch and A_Saw have in common: hits what is near, and returns its direction, or null if it misses. */
-    private fun hitNear(range: Fixed): Angle? {
+    private fun hitNear(range: Fixed, strength: Int = 1): Angle? {
         val random = thing.world.random
-        val damage = 2 * (random.next() % 10 + 1)
+        val damage = 2 * (random.next() % 10 + 1) * strength
         val angle = thing.angle + Angle(((random.next() - random.next()) shl 18).toUInt())
         val aim = thing.aim(angle, range)
         thing.shoot(angle, range, aim?.slope ?: Fixed.ZERO, damage)
@@ -321,7 +376,8 @@ class Arsenal(private val player: Player) {
 
     /** A_Punch. */
     private fun punch() {
-        hitNear(MELEE_RANGE)?.let { thing.angle = it }
+        val strength = if (Power.STRENGTH in player.powers) 10 else 1
+        hitNear(MELEE_RANGE, strength)?.let { thing.angle = it }
     }
 
     /** A_Saw: it does not look straight at the victim, but shakes around it. */

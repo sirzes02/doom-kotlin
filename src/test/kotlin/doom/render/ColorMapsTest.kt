@@ -50,4 +50,18 @@ class ColorMapsTest {
         assertEquals(0, colorMaps.brightest[0])
         assertEquals(6, colorMaps.shadow[0])
     }
+
+    @Test
+    fun `a power changes all the tables but that of the sky`() {
+        val inverse = colorMaps.only(ColorMaps.INVERSE)
+        val tables =
+            listOf(
+                inverse.brightest,
+                inverse.forWall(light = 0, Fixed.ZERO, viewWidth = 320),
+                inverse.forPlane(light = 160, 160.toFixed()),
+            )
+
+        assertEquals(listOf(32, 32, 32), tables.map { it[0].toInt() })
+        assertEquals(0, inverse.sky[0])
+    }
 }

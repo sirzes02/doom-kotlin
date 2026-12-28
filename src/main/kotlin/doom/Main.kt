@@ -11,18 +11,16 @@ import doom.game.TURN_RIGHT
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
-import doom.play.Ammo
-import doom.play.Arsenal
 import doom.play.Level
 import doom.play.Life
 import doom.play.PLAYER_1_START
-import doom.play.Weapon
 import doom.play.buildLevel
 import doom.play.isGhost
 import doom.play.startWorld
 import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
+import doom.render.tint
 import doom.video.Palette
 import doom.video.Patch
 import doom.video.Screen
@@ -39,9 +37,6 @@ private const val FIRST_MAP = "E1M1"
 
 /** While it is held, the player goes through the walls: the doors do not open yet. */
 private val GHOST_KEY = Key('n')
-
-/** It gives the weapons of the first episode: they cannot be picked up yet. */
-private val GIFT_KEY = Key('g')
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
@@ -79,7 +74,10 @@ private fun showPages(wad: Wad) {
             if (event is Event.KeyDown && event.key in TURN_RIGHT) page++
             if (event == Event.KeyDown(Key.ENTER)) isStarting = true
         },
-        draw = { screen -> screen.draw(pages[page.mod(pages.size)]) },
+        draw = { screen ->
+            screen.draw(pages[page.mod(pages.size)])
+            0
+        },
         isOver = { isStarting },
     )
     if (isStarting) play(wad, FIRST_MAP)
@@ -103,29 +101,25 @@ private fun play(wad: Wad, map: String) {
             val player = checkNotNull(world.player) { "$map has no place for the player" }
             player.command = controls.command()
             player.thing.isGhost = GHOST_KEY in controls
-            if (GIFT_KEY in controls) player.arsenal.fill()
             world.tick()
 
             renderer.draw(player, screen)
+            player.tint
         },
     )
 }
 
-private fun Arsenal.fill() {
-    owned += listOf(Weapon.SHOTGUN, Weapon.CHAINGUN, Weapon.ROCKET_LAUNCHER, Weapon.CHAINSAW)
-    this[Ammo.CLIP] = 200
-    this[Ammo.SHELL] = 50
-    this[Ammo.MISSILE] = 50
-}
-
-/** D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. */
+/**
+ * D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. The
+ * caller also returns the number of the palette.
+ */
 private inline fun everyTic(
     wad: Wad,
     onEvent: (Event) -> Unit,
-    draw: (Screen) -> Unit,
+    draw: (Screen) -> Int,
     isOver: () -> Boolean = { false }
 ) {
-    val palette = Palette.readAll(wad["PLAYPAL"]).first()
+    val palettes = Palette.readAll(wad["PLAYPAL"])
     val screen = Screen()
     val clock = TicClock()
 
@@ -138,8 +132,8 @@ private inline fun everyTic(
                 onEvent(event)
             }
 
-            draw(screen)
-            window.show(screen, palette)
+            val number = draw(screen)
+            window.show(screen, palettes[number])
 
             while (clock.tics() == tic) Thread.sleep(1)
         }

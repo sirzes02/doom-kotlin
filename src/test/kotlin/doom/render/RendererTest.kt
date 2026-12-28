@@ -2,9 +2,12 @@ package doom.render
 
 import doom.math.Angle
 import doom.math.toFixed
+import doom.play.ThingType
 import doom.play.World
 import doom.play.buildLevel
+import doom.play.spawn
 import doom.play.startWorld
+import doom.play.tryMove
 import doom.testsupport.twoRooms
 import doom.testsupport.wadBytes
 import doom.video.Screen
@@ -14,6 +17,7 @@ import doom.wad.Wad
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -86,6 +90,9 @@ class RendererTest {
                 "COLORMAP" to ByteArray(34 * 256) { it.toByte() },
             )
         )
+
+    /** The same with tables that change all the colors for their number and 100. */
+    private val powerWad = wad + Wad.parse(wadBytes("COLORMAP" to ByteArray(34 * 256) { (it / 256 + 100).toByte() }))
 
     private val screen = Screen()
 
@@ -170,5 +177,43 @@ class RendererTest {
 
         assertEquals(listOf(CEILING, WALL, MONSTER, GRATING), behind)
         assertEquals(listOf(CEILING, WALL, MONSTER), inFront)
+    }
+
+    @Test
+    fun `an invisible player sees only the shadow of its weapon`() {
+        val world = World(buildLevel(twoRooms()))
+        val player = world.spawnPlayer(16.toFixed(), 32.toFixed(), Angle.ZERO)
+        val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
+
+        fun isWeaponSeen(): Boolean {
+            renderer.draw(player, screen)
+            return WEAPON.toByte() in screen.pixels
+        }
+
+        assertTrue(isWeaponSeen())
+        world.spawn(ThingType.INVISIBILITY, player.thing.x, player.thing.y)
+        player.thing.tryMove(player.thing.x, player.thing.y)
+        assertFalse(isWeaponSeen())
+
+        // It blinks before it ends
+        repeat(60 * 35 - 128) { world.tick() }
+        assertTrue(isWeaponSeen())
+    }
+
+    @Test
+    fun `the powers change the colors of all that is seen`() {
+        val world = World(buildLevel(twoRooms()))
+        val player = world.spawnPlayer(16.toFixed(), 32.toFixed(), Angle.ZERO)
+        val renderer = Renderer(powerWad, Viewport(Screen.WIDTH, Screen.HEIGHT))
+
+        fun colorsAfter(type: ThingType): Set<Int> {
+            world.spawn(type, player.thing.x, player.thing.y)
+            player.thing.tryMove(player.thing.x, player.thing.y)
+            renderer.draw(player, screen)
+            return screen.pixels.map { it.toInt() }.toSet()
+        }
+
+        assertEquals(setOf(101), colorsAfter(ThingType.LIGHT_GOGGLES))
+        assertEquals(setOf(32 + 100), colorsAfter(ThingType.INVULNERABILITY).map { it and 0xff }.toSet())
     }
 }

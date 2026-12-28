@@ -4,6 +4,7 @@ package doom.render
 
 import doom.play.Level
 import doom.play.Player
+import doom.play.Power
 import doom.play.Sector
 import doom.video.Screen
 import doom.wad.Wad
@@ -19,11 +20,25 @@ class Renderer(wad: Wad, private val viewport: Viewport) {
     /** R_RenderPlayerView: what the [player] sees, with its weapon. */
     fun draw(player: Player, screen: Screen) {
         val thing = player.thing
-        val colorMaps = colorMaps.withExtraLight(player.arsenal.extraLight)
+        val colorMaps = colorMapsFor(player)
 
         draw(thing.world.level, View(player), screen, colorMaps)
         WeaponPainter(viewport, Canvas(screen, viewport, fuzz), sprites, colorMaps)
-            .paint(player.arsenal, thing.sector.light)
+            .paint(player.arsenal, thing.sector.light, isShadow = player.powers.isShown(Power.INVISIBILITY))
+    }
+
+    /** The end of P_PlayerThink. The original sees a new power one tic later. */
+    private fun colorMapsFor(player: Player): ColorMaps {
+        val powers = player.powers
+
+        return when {
+            powers.isShown(Power.INVULNERABILITY) -> colorMaps.only(ColorMaps.INVERSE)
+            // While the other one blinks, the goggles are not seen either
+            Power.INVULNERABILITY !in powers && powers.isShown(Power.INFRARED) ->
+                colorMaps.only(ColorMaps.ALMOST_BRIGHT)
+
+            else -> colorMaps.withExtraLight(player.arsenal.extraLight)
+        }
     }
 
     fun draw(level: Level, view: View, screen: Screen, colorMaps: ColorMaps = this.colorMaps) {

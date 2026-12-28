@@ -1,13 +1,23 @@
-// Ported from linuxdoom-1.10/doomdef.h (weapontype_t, ammotype_t), d_items.h and d_items.c
+// Ported from linuxdoom-1.10/doomdef.h (weapontype_t, ammotype_t), d_items.h, d_items.c and p_inter.c (maxammo,
+// clipammo)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
-/** ammotype_t. */
-enum class Ammo {
-    CLIP,
-    SHELL,
-    CELL,
-    MISSILE,
+/** ammotype_t, with maxammo and clipammo. */
+enum class Ammo(
+    /** The most that a player can carry without a backpack. */
+    val limit: Int,
+    /** What is in the smallest item of its type. */
+    val clip: Int,
+) {
+    CLIP(200, 10),
+    SHELL(50, 4),
+    CELL(300, 20),
+    MISSILE(50, 1);
+
+    /** What is in a box. */
+    val box: Int
+        get() = clip * 5
 }
 
 /** weaponinfo_t: what each weapon shoots, and the states that show it. They are in the order of their keys. */

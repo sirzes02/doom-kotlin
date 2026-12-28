@@ -13,6 +13,9 @@ private const val GRUDGE = 100
 /** From this height, something that dies can fall towards the one that hit it. */
 private val HIGH_PLACE = 64.toFixed()
 
+/** From this damage on, not even the invulnerability helps: that of a teleport over somebody. */
+private const val IRRESISTIBLE = 1000
+
 /** The two big bosses do not feel the explosions. */
 private val BLAST_PROOF = setOf(ThingType.CYBORG, ThingType.SPIDER)
 
@@ -20,7 +23,7 @@ private val BLAST_PROOF = setOf(ThingType.CYBORG, ThingType.SPIDER)
  * P_DamageMobj: loses health, and with it the balance, the patience or the life.
  *
  * The [inflictor] is what hits it and pushes it away: a missile, a barrel, or null for the slime. The [source] is who
- * is to blame, and a monster will go after it. The armor comes with what is picked up.
+ * is to blame, and a monster will go after it.
  */
 fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     if (ThingFlag.SHOOTABLE !in flags || health <= 0) return
@@ -34,8 +37,8 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     val isSawed = source?.player?.arsenal?.current == Weapon.CHAINSAW
     if (inflictor != null && ThingFlag.NO_CLIP !in flags && !isSawed) recoilFrom(inflictor, damage)
 
-    player?.suffer(damage, source)
-    health -= damage
+    if (player?.powers?.contains(Power.INVULNERABILITY) == true && damage < IRRESISTIBLE) return
+    health -= player?.suffer(damage, source) ?: damage
     if (health <= 0) return die()
 
     if (world.random.next() < type.painChance && ThingFlag.SKULL_FLY !in flags) {

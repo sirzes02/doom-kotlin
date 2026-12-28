@@ -239,4 +239,61 @@ class ArsenalTest {
         assertEquals(128.toFixed(), gun.y)
         assertEquals(Weapon.PISTOL, arsenal.current)
     }
+
+    @Test
+    fun `new ammunition brings back the best weapon for it`() {
+        fun weaponAfter(current: Weapon, ammo: Ammo): Weapon {
+            order(Command(weapon = current))
+            order(Command(), tics = 2 * changeTics + 2)
+            arsenal[ammo] = 0
+            arsenal.load(ammo)
+            order(Command(), tics = 2 * changeTics + 2)
+            return arsenal.current
+        }
+
+        assertEquals(Weapon.PISTOL, weaponAfter(Weapon.FIST, Ammo.CLIP))
+        // It does not have any other
+        assertEquals(Weapon.PISTOL, weaponAfter(Weapon.PISTOL, Ammo.SHELL))
+
+        arsenal.owned += Weapon.entries.filter { it != Weapon.CHAINSAW && it != Weapon.SUPER_SHOTGUN }
+        assertEquals(Weapon.CHAINGUN, weaponAfter(Weapon.FIST, Ammo.CLIP))
+        assertEquals(Weapon.ROCKET_LAUNCHER, weaponAfter(Weapon.FIST, Ammo.MISSILE))
+        assertEquals(Weapon.PISTOL, weaponAfter(Weapon.PISTOL, Ammo.MISSILE))
+        assertEquals(Weapon.SHOTGUN, weaponAfter(Weapon.PISTOL, Ammo.SHELL))
+        assertEquals(Weapon.PLASMA_RIFLE, weaponAfter(Weapon.PISTOL, Ammo.CELL))
+        assertEquals(Weapon.CHAINGUN, weaponAfter(Weapon.CHAINGUN, Ammo.SHELL))
+    }
+
+    @Test
+    fun `ammunition that was not over does not change the weapon`() {
+        arsenal.owned += Weapon.SHOTGUN
+        arsenal[Ammo.SHELL] = 1
+        assertTrue(arsenal.load(Ammo.SHELL))
+        order(Command(), tics = 2 * changeTics + 2)
+
+        assertEquals(Weapon.PISTOL, arsenal.current)
+    }
+
+    @Test
+    fun `a new weapon is used at once`() {
+        assertTrue(arsenal.take(Weapon.CHAINGUN))
+        order(Command(), tics = 2 * changeTics + 2)
+
+        assertEquals(Weapon.CHAINGUN, arsenal.current)
+        assertEquals(70, arsenal[Ammo.CLIP])
+    }
+
+    @Test
+    fun `with the strength the chainsaw can be changed for the fists`() {
+        order(Command(), tics = changeTics)
+        take(Weapon.CHAINSAW)
+        order(Command(weapon = Weapon.FIST))
+        order(Command(), tics = 2 * changeTics + 2)
+        assertEquals(Weapon.CHAINSAW, arsenal.current)
+
+        player.powers.start(Power.STRENGTH)
+        order(Command(weapon = Weapon.FIST))
+        order(Command(), tics = 2 * changeTics + 2)
+        assertEquals(Weapon.FIST, arsenal.current)
+    }
 }

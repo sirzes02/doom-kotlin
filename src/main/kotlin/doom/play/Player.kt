@@ -5,6 +5,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import java.util.EnumSet
 
 /** VIEWHEIGHT: from the floor to the eyes. */
 private val EYE_HEIGHT = 41.toFixed()
@@ -81,6 +82,20 @@ class Player(val thing: Thing) {
     /** Who hurt it the last time, or null if it was the level. */
     private var attacker: Thing? = null
 
+    /** bonuscount: how golden the screen is. */
+    var bonus = 0
+        internal set
+
+    val armor = Armor()
+    val powers = Powers()
+
+    /** cards. */
+    val keys: MutableSet<DoorKey> = EnumSet.noneOf(DoorKey::class.java)
+
+    /** itemcount: those that count for the end of the level. */
+    var items = 0
+        internal set
+
     /** killcount: the monsters that died, whoever killed them. */
     var kills = 0
 
@@ -100,7 +115,11 @@ class Player(val thing: Thing) {
         moveEyes()
         command.weapon?.let { arsenal.choose(it) }
         arsenal.tick()
+
+        powers.tick()
+        if (Power.INVISIBILITY !in powers) thing.flags -= ThingFlag.SHADOW
         pain--
+        if (bonus > 0) bonus--
     }
 
     /** P_MovePlayer. */
@@ -160,10 +179,12 @@ class Player(val thing: Thing) {
         eyeSpeed = speed shr 3
     }
 
-    /** The part of P_DamageMobj for the players. */
-    internal fun suffer(damage: Int, source: Thing?) {
+    /** The part of P_DamageMobj for the players: returns the damage that the armor lets through. */
+    internal fun suffer(damage: Int, source: Thing?): Int {
+        val wound = damage - armor.absorb(damage)
         attacker = source
-        pain += damage
+        pain += wound
+        return wound
     }
 
     /** The part of P_KillMobj for the players. */

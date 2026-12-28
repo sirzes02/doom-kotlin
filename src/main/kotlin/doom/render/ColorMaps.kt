@@ -7,9 +7,17 @@ import doom.math.toFixed
 import doom.wad.Lump
 
 /** Tables that change each color for a darker one: the first changes nothing, the number 31 is almost black. */
-class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int = 0) {
+class ColorMaps(
+    private val maps: List<ByteArray>,
+    private val extraLight: Int = 0,
+    /** fixedcolormap: the only one that is used, whatever the light, or null to use them all. */
+    private val fixed: ByteArray? = null,
+) {
     /** The same tables for a moment with more light, such as that of a shot. */
     fun withExtraLight(extraLight: Int) = ColorMaps(maps, extraLight)
+
+    /** Only the table with that [number], for the powers that change how all is seen. */
+    fun only(number: Int) = ColorMaps(maps, fixed = maps[number])
 
     private fun levelOf(light: Int): Int = ((light shr 4) + extraLight).coerceIn(0, 15)
 
@@ -19,6 +27,8 @@ class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int =
      * The original keeps the results in a table, scalelight. Today the calculation costs the same as reading it.
      */
     fun forWall(light: Int, scale: Fixed, viewWidth: Int): ByteArray {
+        if (fixed != null) return fixed
+
         val level = levelOf(light)
         val nearness = (scale.bits shr 12).coerceAtMost(47)
         val map = (15 - level) * 4 - nearness * 320 / viewWidth / 2
@@ -28,6 +38,8 @@ class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int =
 
     /** The same for a floor or ceiling, by its [distance]. The original has another table for this: zlight. */
     fun forPlane(light: Int, distance: Fixed): ByteArray {
+        if (fixed != null) return fixed
+
         val level = levelOf(light)
         // Without sign, as a floor that is too far does not fit in a Fixed and gives a negative distance
         val farness = (distance.bits ushr 20).coerceAtMost(127)
@@ -37,8 +49,12 @@ class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int =
         return maps[map.coerceIn(0, 31)]
     }
 
-    /** The table that changes nothing. */
+    /** The table for what has light of its own. */
     val brightest: ByteArray
+        get() = fixed ?: sky
+
+    /** The table that changes nothing. The original always draws the sky with it, even with the invulnerability. */
+    val sky: ByteArray
         get() = maps.first()
 
     /** The one of the shadows: a bit darker than the light of the day. */
@@ -47,6 +63,12 @@ class ColorMaps(private val maps: List<ByteArray>, private val extraLight: Int =
 
     companion object {
         private const val SIZE = 256
+
+        /** The table of the light goggles. */
+        const val ALMOST_BRIGHT = 1
+
+        /** INVERSECOLORMAP: that of the invulnerability, in black and white. */
+        const val INVERSE = 32
 
         fun read(lump: Lump): ColorMaps {
             val data = lump.data()

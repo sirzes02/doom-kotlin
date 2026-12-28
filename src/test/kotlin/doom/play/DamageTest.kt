@@ -178,4 +178,28 @@ class DamageTest {
         barrel.explode(26, source = null)
         assertTrue(wide.health < 1000)
     }
+
+    @Test
+    fun `the armor takes a part of the damage of a player`() {
+        val player = world.spawnPlayer(20.toFixed(), 32.toFixed(), Angle.ZERO)
+        player.armor.wear(Armor.Kind.GREEN)
+        player.thing.hurt(30, inflictor = null)
+
+        assertEquals(80, player.thing.health)
+        assertEquals(90, player.armor.points)
+        assertEquals(20, player.pain)
+    }
+
+    @Test
+    fun `an invulnerable player is only pushed, but nothing saves it from a teleport`() {
+        val player = world.spawnPlayer(20.toFixed(), 32.toFixed(), Angle.ZERO)
+        player.powers.start(Power.INVULNERABILITY)
+        player.thing.hurt(999, inflictor = spawn(ThingType.TROOP, x = 100))
+        assertEquals(100, player.thing.health)
+        assertEquals(0, player.pain)
+        assertTrue(player.thing.momentumX < Fixed.ZERO)
+
+        player.thing.hurt(1000, inflictor = null)
+        assertEquals(Life.DEAD, player.life)
+    }
 }

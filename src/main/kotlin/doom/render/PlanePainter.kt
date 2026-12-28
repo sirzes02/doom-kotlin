@@ -62,7 +62,7 @@ class PlanePainter(
                 plane.topAt(x),
                 plane.bottomAt(x),
                 source = texture.column((angle.bits shr 22).toInt()),
-                colors = colorMaps.brightest,
+                colors = colorMaps.sky,
                 middle = 100.toFixed(),
                 step = Fixed(Fixed.ONE.bits * 320 / viewport.width),
             )

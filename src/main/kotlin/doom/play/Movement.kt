@@ -20,6 +20,10 @@ class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
     var thing: Thing? = null
         internal set
 
+    /** What it would pick up. */
+    val items: List<Thing>
+        field = mutableListOf()
+
     /** The highest floor and the lowest ceiling that the thing would touch, and not only those of its center. */
     var floor = sector.floorHeight
         private set
@@ -38,6 +42,10 @@ class Spot(val x: Fixed, val y: Fixed, sector: Sector) {
     /** The lines that do something when they are crossed. */
     val specialLines: List<Line>
         field = mutableListOf()
+
+    internal fun add(item: Thing) {
+        items += item
+    }
 
     /** P_LineOpening: the thing would be over [line], and so in the sectors of both sides. */
     internal fun add(line: Line, front: Sector, back: Sector) {
@@ -61,7 +69,10 @@ fun Thing.spotAt(x: Fixed, y: Fixed): Spot {
 
     val box = BoundingBox.around(x, y, type.radius)
     level.blockMap.forEachThingNear(box) { other ->
-        if (other !== this && other.isTouchedFrom(x, y, type.radius) && stopsAt(other)) {
+        if (other === this || !other.isTouchedFrom(x, y, type.radius)) return@forEachThingNear
+
+        if (ThingFlag.PICKUP in flags && ThingFlag.SPECIAL in other.flags) spot.add(other)
+        if (stopsAt(other)) {
             return spot.apply {
                 isBlocked = true
                 thing = other
@@ -97,6 +108,8 @@ fun Thing.tryMove(x: Fixed, y: Fixed): Boolean = tryMove(spotAt(x, y))
 
 /** The same with what [spotAt] found, for those that also want to know why they do not fit. */
 internal fun Thing.tryMove(spot: Spot): Boolean {
+    // Even if it does not fit, as in the original
+    for (item in spot.items) player?.touch(item)
     if (spot.isBlocked || !fitsIn(spot)) return false
 
     moveTo(spot.x, spot.y, spot.floor, spot.ceiling)

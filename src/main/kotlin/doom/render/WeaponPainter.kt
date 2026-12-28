@@ -22,13 +22,13 @@ internal class WeaponPainter(
     /** pspriteiscale. */
     private val step = Fixed(Fixed.ONE.bits * Screen.WIDTH / viewport.width)
 
-    /** R_DrawPlayerSprites: with the [light] of the sector where the player is. */
-    fun paint(arsenal: Arsenal, light: Int) {
-        for (overlay in arsenal.overlays) overlay.state?.let { paintOverlay(overlay, it, light) }
+    /** R_DrawPlayerSprites: with the [light] of the sector where the player is, or as a shadow if it is invisible. */
+    fun paint(arsenal: Arsenal, light: Int, isShadow: Boolean) {
+        for (overlay in arsenal.overlays) overlay.state?.let { paintOverlay(overlay, it, light, isShadow) }
     }
 
     /** R_DrawPSprite. */
-    private fun paintOverlay(overlay: Arsenal.Overlay, state: State, light: Int) {
+    private fun paintOverlay(overlay: Arsenal.Overlay, state: State, light: Int, isShadow: Boolean) {
         val view = sprites[state.frame].seenFrom(Angle.ZERO, Angle.ZERO)
         val patch = view.patch
         val start = overlay.x - CENTER_X - patch.leftOffSet.toFixed()
@@ -37,8 +37,13 @@ internal class WeaponPainter(
 
         val columnStep = if (view.isFlipped) -step else step
         val first = if (view.isFlipped) patch.width.toFixed() - Fixed(1) else Fixed.ZERO
-        // Nothing is as near as the weapon
-        val colors = if (state.isBright) colorMaps.brightest else colorMaps.forWall(light, Fixed.MAX, viewport.width)
+        val colors =
+            when {
+                isShadow -> null
+                state.isBright -> colorMaps.brightest
+                // Nothing is as near as the weapon
+                else -> colorMaps.forWall(light, Fixed.MAX, viewport.width)
+            }
 
         for (x in maxOf(left, 0)..minOf(right, viewport.width - 1)) {
             val column = Fixed(first.bits + columnStep.bits * (x - left))
