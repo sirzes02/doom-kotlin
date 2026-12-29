@@ -26,6 +26,8 @@ class Game(
     private val rules: Rules = Rules(),
     private val textureHeight: (String?) -> Int,
 ) {
+    internal val edition = Edition.of(wad)
+
     /** It goes on from one level to the next: only a new game starts it again. */
     private val random = Random()
 
@@ -52,6 +54,16 @@ class Game(
 
         player.command = command
         world.tick()
+    }
+
+    /** The part of ST_Responder for idclev: a new game in another [map]. Tells if there is such a map. */
+    internal fun jumpTo(map: MapName): Boolean {
+        if (map.toString() !in wad) return false
+
+        random.reset()
+        this.map = map
+        world = load(Kit())
+        return true
     }
 
     /** G_DoCompleted and G_DoWorldDone: goes to the next map. What is counted between both is not here yet. */

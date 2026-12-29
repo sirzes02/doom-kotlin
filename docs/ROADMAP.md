@@ -74,7 +74,8 @@ At the end: the game can be played.
 At the end: menus, status bar, levels one after another, saved games.
 
 - [ ] `g_game`, `d_main` → `doom.game`
-- [ ] `m_menu`, `m_misc`, `m_cheat` → `doom.ui`: type-safe builders (`@DslMarker`)
+- [x] `m_menu`, `m_cheat` → `doom.ui`, `doom.game` (`DoomMenus`, `CheatCodes`): type-safe builders (`@DslMarker`), `invoke` on a text
+- [ ] `m_misc` (the settings)
 - [ ] `st_lib`, `st_stuff`, `hu_lib`, `hu_stuff`, `am_map`, `wi_stuff`, `f_finale`, `f_wipe`, `dstrings` → `doom.ui`
 - [ ] `p_saveg` → `doom.game.SavedGame`
 

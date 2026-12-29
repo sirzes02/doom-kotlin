@@ -67,7 +67,11 @@ private fun Player.take(item: Thing): Boolean {
         ThingType.RED_SKULL -> keep(DoorKey.RED_SKULL)
 
         ThingType.INVULNERABILITY -> gain(Power.INVULNERABILITY)
-        ThingType.BERSERK -> gain(Power.STRENGTH)
+        ThingType.BERSERK -> {
+            arsenal.raiseFists()
+            gain(Power.STRENGTH)
+        }
+
         ThingType.INVISIBILITY -> gain(Power.INVISIBILITY)
         ThingType.RADIATION_SUIT -> gain(Power.RADIATION_SUIT)
         ThingType.COMPUTER_MAP -> gain(Power.COMPUTER_MAP)
@@ -119,14 +123,11 @@ private fun Player.keep(key: DoorKey): Boolean {
 }
 
 /** P_GivePower. */
-private fun Player.gain(power: Power): Boolean {
+internal fun Player.gain(power: Power): Boolean {
     if (power == Power.COMPUTER_MAP && power in powers) return false
 
     powers.start(power)
     if (power == Power.INVISIBILITY) thing.flags += ThingFlag.SHADOW
-    if (power == Power.STRENGTH) {
-        heal(FULL_HEALTH)
-        arsenal.raiseFists()
-    }
+    if (power == Power.STRENGTH) heal(FULL_HEALTH)
     return true
 }

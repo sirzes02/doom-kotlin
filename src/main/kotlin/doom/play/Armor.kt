@@ -39,6 +39,12 @@ class Armor(points: Int = 0, kind: Kind = Kind.GREEN) {
         points = minOf(points + 1, MAX_POINTS)
     }
 
+    /** The part of the cheats for the armor: the best one, with all that it can have. */
+    internal fun fill() {
+        kind = Kind.BLUE
+        points = MAX_POINTS
+    }
+
     /** The part of the [damage] that the player does not feel. */
     internal fun absorb(damage: Int): Int {
         val absorbed = minOf(damage / kind.share, points)

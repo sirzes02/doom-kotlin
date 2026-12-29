@@ -18,6 +18,8 @@ import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
 import doom.render.tint
+import doom.ui.Font
+import doom.ui.Hud
 import doom.ui.MenuPainter
 import doom.video.Palette
 import doom.video.Patch
@@ -73,6 +75,7 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
     val palettes = Palette.readAll(wad["PLAYPAL"])
     val doom = Doom(wad, renderer.textures::heightOf).apply(first)
+    val hud = Hud(Font(wad))
     val menuPainter = MenuPainter(wad)
     val screen = Screen()
     val clock = TicClock()
@@ -84,7 +87,7 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
             for (event in window.events()) doom.handle(event)
             doom.tick()
 
-            val palette = palettes[display(doom.stage, renderer, screen)]
+            val palette = palettes[display(doom.stage, renderer, hud, screen)]
             menuPainter.draw(doom.menus, screen, doom.time)
             window.show(screen, palette)
 
@@ -94,7 +97,7 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
 }
 
 /** D_Display: draws what the program is doing, and returns the number of its palette. */
-private fun display(stage: Stage, renderer: Renderer, screen: Screen): Int =
+private fun display(stage: Stage, renderer: Renderer, hud: Hud, screen: Screen): Int =
     when (stage) {
         is Stage.Page -> {
             screen.draw(stage.picture)
@@ -104,6 +107,7 @@ private fun display(stage: Stage, renderer: Renderer, screen: Screen): Int =
         is Stage.InLevel -> {
             val player = stage.game.player
             renderer.draw(player, screen)
+            hud.draw(player, screen)
             player.tint
         }
     }

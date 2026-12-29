@@ -149,21 +149,6 @@ class DoomTest {
     }
 
     @Test
-    fun `with N held, the player goes through the walls`() {
-        val doom = wadOf("E1M1").begin()
-        doom.play(MapName.InEpisode(episode = 1, number = 1))
-        val x = {
-            repeat(40) { doom.tick() }
-            doom.game.player.thing.x.toInt()
-        }
-        doom.handle(Event.KeyDown(Key.DOWN))
-        assertTrue(x() > 0)
-
-        doom.handle(Event.KeyDown(Key('n')))
-        assertTrue(x() < 0)
-    }
-
-    @Test
     fun `after the last map comes the title again`() {
         val doom = wadOf("E1M1", "E1M8").begin()
         doom.play(MapName.InEpisode(episode = 1, number = 8))

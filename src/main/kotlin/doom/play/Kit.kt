@@ -19,6 +19,7 @@ data class Kit(
     val weapon: Weapon = Weapon.PISTOL,
     val ammo: Map<Ammo, Int> = mapOf(Ammo.CLIP to FIRST_BULLETS),
     val hasBackpack: Boolean = false,
+    val cheats: Set<Cheat> = emptySet(),
 )
 
 /** G_PlayerFinishLevel: what it takes to the next level. The keys and the powers stay in this one. */
@@ -31,4 +32,5 @@ fun Player.pack(): Kit =
         weapon = arsenal.current,
         ammo = Ammo.entries.associateWith { arsenal[it] },
         hasBackpack = arsenal.hasBackpack,
+        cheats = cheats.toSet(),
     )

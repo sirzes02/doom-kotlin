@@ -3,13 +3,8 @@
 package doom.game
 
 import doom.app.Event
-import doom.app.Key
 import doom.play.Command
-import doom.play.isGhost
 import doom.video.Patch
-
-/** While it is held, the player goes through the walls, until there are cheats. */
-private val GHOST_KEY = Key('n')
 
 /** gamestate_t: what the program is doing now. */
 sealed interface Stage {
@@ -40,16 +35,18 @@ sealed interface Stage {
     /** The [game] of who is at the keyboard. */
     class Play(override val game: Game) : InLevel {
         private val controls = Controls()
+        private val cheats = doomCheats()
 
         override val isOver: Boolean
             get() = game.isWon
 
-        override fun tick() {
-            game.player.thing.isGhost = GHOST_KEY in controls
-            game.tick(controls.command())
-        }
+        override fun tick() = game.tick(controls.command())
 
-        override fun handle(event: Event) = controls.handle(event)
+        /** What is typed for a cheat also moves the player. */
+        override fun handle(event: Event) {
+            if (event is Event.KeyDown) cheats.type(event.key, game)
+            controls.handle(event)
+        }
     }
 
     /** demoplayback: a [game] that repeats what is in a demo. */

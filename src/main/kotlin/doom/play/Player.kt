@@ -54,6 +54,9 @@ enum class Life {
     REBORN,
 }
 
+/** What the player is told, and the [time] of the level when it happened. */
+class Message(val text: String, val time: Int)
+
 /** player_t: the one who plays, that moves a [thing] of the level with its commands. */
 class Player(val thing: Thing, kit: Kit = Kit()) {
     /** What it has to do in the next tic. */
@@ -98,6 +101,12 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
     val armor = Armor(kit.armor, kit.armorKind)
     val powers = Powers()
 
+    /** The cheats that are on. They go with it to the next level. */
+    val cheats: MutableSet<Cheat> = EnumSet.noneOf(Cheat::class.java).apply { addAll(kit.cheats) }
+
+    internal val isInvulnerable: Boolean
+        get() = Power.INVULNERABILITY in powers || Cheat.GOD_MODE in cheats
+
     /** cards. */
     val keys: MutableSet<DoorKey> = EnumSet.noneOf(DoorKey::class.java)
 
@@ -112,11 +121,20 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
     /** killcount: the monsters that died, whoever killed them. */
     var kills = 0
 
+    /** The last thing that it was told. */
+    var message: Message? = null
+        private set
+
     /** The last one, because it uses what is above. */
     val arsenal = Arsenal(this, kit)
 
+    internal fun tell(text: String) {
+        message = Message(text, thing.world.time)
+    }
+
     /** P_PlayerThink. */
     fun think() {
+        thing.isGhost = Cheat.NO_CLIP in cheats
         if (ThingFlag.JUST_ATTACKED in thing.flags) {
             command = command.copy(forward = SAW_PULL, side = 0, turn = 0)
             thing.flags -= ThingFlag.JUST_ATTACKED
@@ -162,8 +180,9 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
             7 -> if (!hasSuit) burn(5)
             // Here the suit leaks
             4, 16 -> if (!hasSuit || thing.world.random.next() < 5) burn(20)
-            // The end of the first episode
+            // The end of the first episode, where there are no gods
             11 -> {
+                cheats -= Cheat.GOD_MODE
                 burn(20)
                 if (thing.health <= LAST_HEALTH) thing.world.complete()
             }

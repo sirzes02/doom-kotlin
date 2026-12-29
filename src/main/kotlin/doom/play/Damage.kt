@@ -46,7 +46,7 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
     val isSpared = player != null && sector.special == LAST_FLOOR && blow >= health
     val harm = if (isSpared) health - 1 else blow
 
-    if (player?.powers?.contains(Power.INVULNERABILITY) == true && harm < IRRESISTIBLE) return
+    if (player?.isInvulnerable == true && harm < IRRESISTIBLE) return
     health -= player?.suffer(harm, source) ?: harm
     if (health <= 0) return die()
 

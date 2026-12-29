@@ -39,6 +39,11 @@ class Powers {
         counts[power] = power.tics
     }
 
+    /** What the cheats do to take a power away: it ends in the next tic. The strength has no end, so it goes now. */
+    internal fun finish(power: Power) {
+        if (power == Power.STRENGTH) counts -= power else counts[power] = 1
+    }
+
     /** The part of P_PlayerThink for the powers. */
     internal fun tick() {
         counts.replaceAll { power, count -> count + power.step }
