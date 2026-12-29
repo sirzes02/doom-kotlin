@@ -15,10 +15,12 @@ private val ANY_TEXTURE: (String?) -> Int = { 128 }
  *
  * Some floors go up as much as a texture measures: [textureHeight] tells it, also when there is none.
  */
-class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE) {
-    /** P_Random: only for what happens in the level, so that the same game can be repeated. */
-    val random = Random()
-
+class World(
+    val level: Level,
+    val textureHeight: (String?) -> Int = ANY_TEXTURE,
+    /** P_Random: only for what happens in the levels, so that the same game can be repeated. */
+    val random: Random = Random(),
+) {
     val thinkers = Thinkers()
 
     /** The only one that plays, or null in a level without a place for it. */
@@ -32,8 +34,8 @@ class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE)
     /** tmthing, tmfloorz, floatok...: the last place where somebody wanted to be. */
     internal var lastSpot: Spot? = null
 
-    /** If the level is over. Nobody goes to the next one yet. */
-    var isCompleted = false
+    /** gameaction and secretexit: the way out that somebody took, or null while the level goes on. */
+    var exit: Exit? = null
         private set
 
     /** braintargets and braintargeton: where the last boss will throw its cubes. */
@@ -49,16 +51,17 @@ class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE)
         time++
     }
 
-    /** G_ExitLevel. */
-    internal fun complete() {
-        isCompleted = true
+    /** G_ExitLevel and G_SecretExitLevel: the level is over at the end of this tic. */
+    internal fun complete(exit: Exit = Exit.NORMAL) {
+        this.exit = exit
     }
 
-    /** P_SpawnPlayer. */
-    fun spawnPlayer(x: Fixed, y: Fixed, angle: Angle): Player {
+    /** P_SpawnPlayer: it comes with what is in its [kit]. */
+    fun spawnPlayer(x: Fixed, y: Fixed, angle: Angle, kit: Kit = Kit()): Player {
         val thing = spawn(ThingType.PLAYER, x, y)
         thing.angle = angle
-        return Player(thing).also {
+        thing.health = kit.health
+        return Player(thing, kit).also {
             thing.player = it
             player = it
         }
@@ -66,9 +69,14 @@ class World(val level: Level, val textureHeight: (String?) -> Int = ANY_TEXTURE)
 }
 
 /** A world at its beginning, with its things in their places and its lights on. */
-fun startWorld(level: Level, textureHeight: (String?) -> Int = ANY_TEXTURE): World =
-    World(level, textureHeight).apply {
-        placeThings()
+fun startWorld(
+    level: Level,
+    textureHeight: (String?) -> Int = ANY_TEXTURE,
+    random: Random = Random(),
+    kit: Kit = Kit(),
+): World =
+    World(level, textureHeight, random).apply {
+        placeThings(kit)
         startLights()
         startDoors()
         startScrolling()

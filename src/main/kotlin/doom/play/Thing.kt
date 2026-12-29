@@ -208,10 +208,10 @@ private const val AMBUSH = 8
 private const val MULTIPLAYER = 16
 
 /** P_SpawnMapThing: puts the things of the map in the level, for a single player and the medium skill. */
-fun World.placeThings() {
+fun World.placeThings(kit: Kit = Kit()) {
     for ((val x, val y, val angle, val number = type, val options) in level.things) {
         if (number == PLAYER_1_START) {
-            spawnPlayer(x.toFixed(), y.toFixed(), Angle.ofDegrees(angle))
+            spawnPlayer(x.toFixed(), y.toFixed(), Angle.ofDegrees(angle), kit)
             continue
         }
         // The original stops the game if it does not know the number

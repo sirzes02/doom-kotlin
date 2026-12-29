@@ -15,9 +15,6 @@ private val CHANGE_SPEED = 6.toFixed()
 private val BOTTOM = 128.toFixed()
 private val TOP = 32.toFixed()
 
-/** The bullets of a new player. */
-private const val FIRST_BULLETS = 50
-
 /** The chainsaw gets a bit farther than a punch, so that its puff is not that of a punch. */
 private val SAW_RANGE = MELEE_RANGE + Fixed(1)
 
@@ -46,8 +43,8 @@ private val PREFERENCES =
         Weapon.FIST,
     )
 
-/** The weapons of a [player], and what is seen of the one that it has in its hands. */
-class Arsenal(private val player: Player) {
+/** The weapons of a [player], and what is seen of the one that it has in its hands. At first, those of its [Kit]. */
+class Arsenal(private val player: Player, kit: Kit) {
     /** pspdef_t: a picture that is drawn over the level, with its own states. */
     inner class Overlay {
         /** What it is doing, or null if it is not seen. */
@@ -93,14 +90,16 @@ class Arsenal(private val player: Player) {
     val overlays: List<Overlay> = listOf(gun, flash)
 
     /** weaponowned. */
-    val owned: MutableSet<Weapon> = EnumSet.of(Weapon.FIST, Weapon.PISTOL)
+    val owned: MutableSet<Weapon> = EnumSet.copyOf(kit.weapons)
 
-    private val amounts = EnumMap<Ammo, Int>(Ammo::class.java).apply { put(Ammo.CLIP, FIRST_BULLETS) }
+    private val amounts = EnumMap<Ammo, Int>(Ammo::class.java).apply { putAll(kit.ammo) }
 
-    private var hasBackpack = false
+    /** backpack: with it, twice as much ammunition fits. */
+    var hasBackpack = kit.hasBackpack
+        private set
 
     /** readyweapon. */
-    var current = Weapon.PISTOL
+    var current = kit.weapon
         private set
 
     /** pendingweapon: the one that will come when this one can be put away. */

@@ -7,6 +7,7 @@ import doom.sound.Sound
 import doom.testsupport.twoRooms
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -152,9 +153,9 @@ class LastBossTest {
         brain.hurt(1000, inflictor = null)
         // Its last explosion takes 120 tics, or up to 3 less
         game.tick(116)
-        assertFalse(game.world.isCompleted)
+        assertNull(game.world.exit)
 
         game.tick(4)
-        assertTrue(game.world.isCompleted)
+        assertEquals(Exit.NORMAL, game.world.exit)
     }
 }

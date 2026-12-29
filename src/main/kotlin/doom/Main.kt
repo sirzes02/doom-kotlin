@@ -6,17 +6,17 @@ import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
 import doom.game.Controls
+import doom.game.Game
+import doom.game.MapName
 import doom.game.TURN_LEFT
 import doom.game.TURN_RIGHT
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
-import doom.play.Life
 import doom.play.PLAYER_1_START
 import doom.play.buildLevel
 import doom.play.isGhost
-import doom.play.startWorld
 import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
@@ -33,9 +33,9 @@ import kotlin.io.path.Path
 private const val DEFAULT_IWAD = "wads/doom1.wad"
 
 /** Where Enter leads from the title, until there are menus. */
-private const val FIRST_MAP = "E1M1"
+private val FIRST_MAP = MapName.InEpisode(episode = 1, number = 1)
 
-/** While it is held, the player goes through the walls: the exits do not work yet. */
+/** While it is held, the player goes through the walls, until there are cheats. */
 private val GHOST_KEY = Key('n')
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
@@ -56,7 +56,7 @@ fun main(args: Array<String>) {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> play(wad, map = walk)
+        walk != null -> play(wad, requireNotNull(MapName.parse(walk)) { "not the name of a map: $walk" })
         else -> showPages(wad)
     }
 }
@@ -83,30 +83,26 @@ private fun showPages(wad: Wad) {
     if (isStarting) play(wad, FIRST_MAP)
 }
 
-/** Plays a level from its beginning, and again after each death. */
-private fun play(wad: Wad, map: String) {
+/** Plays from a map to the last one. */
+private fun play(wad: Wad, map: MapName) {
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
-    fun begin() = startWorld(buildLevel(MapData.read(wad, map)), renderer.textures::heightOf)
-
+    val game = Game(wad, map, renderer.textures::heightOf)
     val controls = Controls()
-    var world = begin()
 
     everyTic(
         wad,
         onEvent = controls::handle,
         draw = { screen ->
-            // As in the original, dying means losing all that happened in the level
-            if (world.player?.life == Life.REBORN) world = begin()
+            game.player.thing.isGhost = GHOST_KEY in controls
+            game.tick(controls.command())
 
-            val player = checkNotNull(world.player) { "$map has no place for the player" }
-            player.command = controls.command()
-            player.thing.isGhost = GHOST_KEY in controls
-            world.tick()
-
-            renderer.draw(player, screen)
-            player.tint
+            renderer.draw(game.player, screen)
+            game.player.tint
         },
+        isOver = { game.isWon },
     )
+    // The end of the story comes with f_finale.c
+    if (game.isWon) println("${game.map} was the last map: you have won")
 }
 
 /**

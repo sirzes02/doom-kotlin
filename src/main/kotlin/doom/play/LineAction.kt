@@ -112,6 +112,16 @@ private val LINE_ACTIONS: Map<Int, LineAction> = buildMap {
     // The teleports
     add(crossOnce = 39, cross = 97) { teleport(it) }
     add(crossOnce = 125, cross = 126) { teleport(it) }
+
+    // The exits
+    add(useOnce = 11, cross = 52) {
+        world.complete()
+        true
+    }
+    add(useOnce = 51, cross = 124) {
+        world.complete(Exit.SECRET)
+        true
+    }
 }
 
 /** The teleports that are only for the monsters. */

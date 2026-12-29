@@ -6,7 +6,7 @@ package doom.play
 private const val MAX_POINTS = 200
 
 /** The armor of a player, that takes a part of the damage and wears out with it. */
-class Armor {
+class Armor(points: Int = 0, kind: Kind = Kind.GREEN) {
     /** armortype. */
     enum class Kind(
         val points: Int,
@@ -18,11 +18,12 @@ class Armor {
     }
 
     /** armorpoints. */
-    var points = 0
+    var points = points
         private set
 
     /** Without points it does nothing. In the original there is a third type for that, the 0. */
-    private var kind = Kind.GREEN
+    var kind = kind
+        private set
 
     /** P_GiveArmor: puts on a new one, if it is better than what is left of this one. */
     internal fun wear(kind: Kind): Boolean {

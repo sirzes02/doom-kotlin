@@ -38,7 +38,7 @@ class BossDeathTest {
 
             game.tick(20)
             assertEquals(0.toFixed(), game.sector.floorHeight)
-            assertFalse(game.world.isCompleted)
+            assertNull(game.world.exit)
         }
     }
 
@@ -46,10 +46,10 @@ class BossDeathTest {
     fun `in others the level ends`() {
         for ([name, type] in listOf("E2M8" to ThingType.CYBORG, "E3M8" to ThingType.SPIDER)) {
             val game = Game(name)
-            assertFalse(game.world.isCompleted)
+            assertNull(game.world.exit)
             game.kill(type)
 
-            assertTrue(game.world.isCompleted, name)
+            assertEquals(Exit.NORMAL, game.world.exit, name)
             assertNull(game.sector.mover)
         }
     }
@@ -107,7 +107,7 @@ class BossDeathTest {
         game.player.thing.hurt(1000, inflictor = null)
         game.kill(ThingType.CYBORG)
 
-        assertFalse(game.world.isCompleted)
+        assertNull(game.world.exit)
     }
 
     @Test

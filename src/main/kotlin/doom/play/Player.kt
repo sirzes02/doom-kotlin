@@ -55,7 +55,7 @@ enum class Life {
 }
 
 /** player_t: the one who plays, that moves a [thing] of the level with its commands. */
-class Player(val thing: Thing) {
+class Player(val thing: Thing, kit: Kit = Kit()) {
     /** What it has to do in the next tic. */
     var command = Command()
 
@@ -95,7 +95,7 @@ class Player(val thing: Thing) {
     var bonus = 0
         internal set
 
-    val armor = Armor()
+    val armor = Armor(kit.armor, kit.armorKind)
     val powers = Powers()
 
     /** cards. */
@@ -113,7 +113,7 @@ class Player(val thing: Thing) {
     var kills = 0
 
     /** The last one, because it uses what is above. */
-    val arsenal = Arsenal(this)
+    val arsenal = Arsenal(this, kit)
 
     /** P_PlayerThink. */
     fun think() {

@@ -190,4 +190,33 @@ class LineActionTest {
             assertEquals("SW2COMP", game.line.right.bottomTexture)
         }
     }
+
+    @Test
+    fun `the exits end the level, once or always`() {
+        for ([special, exit] in listOf(52 to Exit.NORMAL, 124 to Exit.SECRET)) {
+            val game = Game(special)
+            assertNull(game.world.exit)
+            game.player.thing.tryMove(70.toFixed(), 32.toFixed())
+
+            assertEquals(exit, game.world.exit)
+            assertEquals(special, game.line.special)
+        }
+
+        for ([special, exit] in listOf(11 to Exit.NORMAL, 51 to Exit.SECRET)) {
+            val game = Game(special)
+            game.player.thing.use(game.line)
+
+            assertEquals(exit, game.world.exit)
+            assertEquals(0, game.line.special)
+            assertEquals("SW2COMP", game.line.right.bottomTexture)
+        }
+    }
+
+    @Test
+    fun `the monsters do not leave the level`() {
+        val game = Game(special = 52)
+        game.world.spawn(ThingType.TROOP, 40.toFixed(), 32.toFixed()).tryMove(70.toFixed(), 32.toFixed())
+
+        assertNull(game.world.exit)
+    }
 }
