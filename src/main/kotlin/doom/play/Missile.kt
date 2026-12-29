@@ -42,6 +42,7 @@ internal fun Thing.launchAt(enemy: Thing, type: ThingType): Thing {
 
 /** P_CheckMissileSpawn: something can be so near that the missile explodes before it flies. */
 private fun Thing.takeOff(shooter: Thing, direction: Angle, rise: Fixed) {
+    type.seeSound?.let { cry(it) }
     target = shooter
     flyTowards(direction)
     momentumZ = rise
@@ -89,6 +90,7 @@ internal fun Thing.burst() {
     enter(type.deathState)
     varyTics()
     flags -= ThingFlag.MISSILE
+    type.deathSound?.let { cry(it) }
 }
 
 /** A_BFGSpray: when its ball explodes, it also hurts all that the shooter has before it, wherever the ball is. */

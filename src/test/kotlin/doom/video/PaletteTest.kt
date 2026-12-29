@@ -19,4 +19,14 @@ class PaletteTest {
         assertEquals(0x010101, palettes[0].colors[0])
         assertEquals(0x0180ff, palettes[1].colors[0])
     }
+
+    @Test
+    fun `the brightness makes the dark colors clearer`() {
+        val lump = Lump("PLAYPAL", ByteBuffer.wrap(ByteArray(768) { if (it < 3) 63 else -1 }))
+        val [dark, white] = listOf(0, 1).map { color ->
+            (0..Palette.MAX_BRIGHTNESS).map { Palette.readAll(lump, it).single().colors[color] and 255 }
+        }
+        assertEquals(listOf(64, 76, 90, 107, 128), dark)
+        assertEquals(List(5) { 255 }, white)
+    }
 }

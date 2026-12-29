@@ -8,7 +8,8 @@ import doom.app.Key
 internal typealias CheatAction = Game.(typed: String) -> String?
 
 /** cheatseq_t: a [word], then as many keys as [parameters], that can be any. The original hides the words a bit. */
-internal class CheatCode(private val word: String, private val parameters: Int, val action: CheatAction) {
+internal class CheatCode(val word: String, parameters: Int, val action: CheatAction) {
+    val length = word.length + parameters
     private var typed = ""
 
     /**
@@ -19,7 +20,7 @@ internal class CheatCode(private val word: String, private val parameters: Int, 
     fun type(key: Key): String? {
         val isExpected = typed.length >= word.length || key == Key(word[typed.length])
         typed = if (isExpected) typed + key.code.toChar() else ""
-        if (typed.length < word.length + parameters) return null
+        if (typed.length < length) return null
 
         return typed.drop(word.length).also { typed = "" }
     }
@@ -38,10 +39,22 @@ internal class CheatCodes {
     fun type(key: Key, game: Game) {
         for (code in codes) {
             val typed = code.type(key) ?: continue
-            // It can change the player, and the new one is the one who has to know
-            val message = code.action(game, typed)
-            if (message != null) game.player.tell(message)
+            // Before it, because one of them starts another level. That of the automap is written too, for nothing
+            game.log += Step.Cheat(code.word + typed)
+            code.use(typed, game)
         }
+    }
+
+    /** Does what a whole cheat says, without waiting for its keys. One that is not here does nothing. */
+    fun run(text: String, game: Game) {
+        val code = codes.find { text.startsWith(it.word) && text.length == it.length } ?: return
+        code.use(text.drop(code.word.length), game)
+    }
+
+    private fun CheatCode.use(typed: String, game: Game) {
+        // It can change the player, and the new one is the one who has to know
+        val message = action(game, typed)
+        if (message != null) game.player.tell(message)
     }
 }
 

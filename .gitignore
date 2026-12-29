@@ -11,6 +11,10 @@
 *.wad
 *.WAD
 
+# What the game writes: saved games, settings and recorded demos
+/saves/
+*.lmp
+
 # Editors: only the shared recommendations, settings, tasks and debug configurations are versioned
 .vscode/*
 !.vscode/extensions.json

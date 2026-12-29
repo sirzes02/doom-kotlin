@@ -105,7 +105,7 @@ internal fun Thing.act(action: Action) {
         Action.PAIN -> type.painSound?.let { cry(it) }
         Action.SCREAM -> shout(type.deathSound)
         Action.X_SCREAM -> cry(Sound.SLOP)
-        Action.PLAYER_SCREAM -> cry(Sound.PLDETH)
+        Action.PLAYER_SCREAM -> cry(playerScream)
 
         Action.FACE_TARGET -> faceTarget()
         Action.POS_ATTACK -> fireBullets(1, Sound.PISTOL)
@@ -193,6 +193,10 @@ internal fun Thing.act(action: Action) {
         else -> {}
     }
 }
+
+/** A_PlayerScream: DOOM II has another one for the worst deaths. */
+private val Thing.playerScream: Sound
+    get() = if (health < -50 && world.level.name.startsWith("MAP")) Sound.PDIEHI else Sound.PLDETH
 
 /** A_Hoof and A_Metal: the steps of the big ones are heard. */
 private fun Thing.walkWith(sound: Sound) {

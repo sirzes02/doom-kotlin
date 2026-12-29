@@ -3,6 +3,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.sound.Sound
 import doom.testsupport.twoRooms
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -239,5 +240,29 @@ class ItemsTest {
         repeat(12) { world.tick() }
         assertEquals(0, player.bonus)
         assertEquals(Fixed.ZERO, thing.z)
+    }
+
+    @Test
+    fun `it is told what it takes, and hears it`() {
+        val heard = mutableListOf<Sound>()
+        world.onSound = { sound, _ -> heard += sound }
+        val texts = listOf(ThingType.CLIP, ThingType.SHOTGUN, ThingType.SOUL_SPHERE, ThingType.RED_CARD).map {
+            offer(it)
+            player.message?.text
+        }
+
+        assertEquals(
+            listOf<String?>("Picked up a clip.", "You got the shotgun!", "Supercharge!", "Picked up a red keycard."),
+            texts,
+        )
+        assertEquals(listOf(Sound.ITEMUP, Sound.WPNUP, Sound.GETPOW, Sound.ITEMUP), heard)
+    }
+
+    @Test
+    fun `a key that it already has says nothing new`() {
+        offer(ThingType.RED_CARD)
+        offer(ThingType.CLIP)
+        assertTrue(offer(ThingType.RED_CARD))
+        assertEquals("Picked up a clip.", player.message?.text)
     }
 }

@@ -10,6 +10,12 @@ import doom.sound.Sound
 /** For a level without a WAD: all its textures measure the same. */
 private val ANY_TEXTURE: (String?) -> Int = { 128 }
 
+/** The special number of the sectors that are a secret. */
+private const val SECRET_SECTOR = 9
+
+/** totalkills, totalitems and totalsecret: what there is in a level to kill, to pick up and to find. */
+class Totals(val kills: Int, val items: Int, val secrets: Int)
+
 /**
  * A level while it is played: what changes in it. In the original these are global variables.
  *
@@ -31,6 +37,10 @@ class World(
     /** leveltime: the tics since it began. */
     var time = 0
         private set
+
+    /** What there was at the beginning. What comes later does not count. */
+    var totals = Totals(kills = 0, items = 0, secrets = 0)
+        internal set
 
     /** tmthing, tmfloorz, floatok...: the last place where somebody wanted to be. */
     internal var lastSpot: Spot? = null
@@ -82,7 +92,18 @@ fun startWorld(
 ): World =
     World(level, textureHeight, random, rules).apply {
         placeThings(kit)
+        totals = countTotals()
         startLights()
         startDoors()
         startScrolling()
     }
+
+/** The parts of P_SpawnMapThing and P_SpawnSpecials that count. */
+private fun World.countTotals(): Totals {
+    val things = level.sectors.flatMap { it.things }
+    return Totals(
+        kills = things.count { ThingFlag.COUNT_KILL in it.flags },
+        items = things.count { ThingFlag.COUNT_ITEM in it.flags },
+        secrets = level.sectors.count { it.special == SECRET_SECTOR },
+    )
+}

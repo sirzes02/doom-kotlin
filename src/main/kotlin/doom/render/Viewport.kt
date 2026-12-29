@@ -5,9 +5,10 @@ package doom.render
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.video.Screen
 
-/** The rectangle of the screen that shows the level, and which angle falls in each of its columns. */
-class Viewport(val width: Int, val height: Int) {
+/** The rectangle of the screen that shows the level, from ([left], [top]), and which angle falls in each column. */
+class Viewport(val width: Int, val height: Int, val left: Int = 0, val top: Int = 0) {
     val centerX = width / 2
     val centerY = height / 2
 
@@ -82,17 +83,34 @@ class Viewport(val width: Int, val height: Int) {
         }
     }
 
-    private companion object {
-        /** Half of the 8192 parts in which the tables split a turn. */
-        const val HALF_TURN = 4096
+    companion object {
+        /** setblocks: how much of the screen is for the view. The last one leaves no room for the status bar. */
+        val SIZES = 3..11
 
-        val HALF = Fixed(Fixed.ONE.bits / 2)
-        val MAX_SCALE = 64.toFixed()
-        val MIN_SCALE = Fixed(256)
+        /** The height of the view when there is a status bar under it. */
+        private const val HEIGHT_OVER_BAR = 168
+
+        /** The part of R_ExecuteSetViewSize and R_InitBuffer for the place of the view: in the middle. */
+        fun ofSize(size: Int): Viewport {
+            require(size in SIZES) { "not the size of a view: $size" }
+            if (size == SIZES.last) return Viewport(Screen.WIDTH, Screen.HEIGHT)
+
+            val width = size * 32
+            // A number of rows that is a multiple of 8, as the pictures of the border
+            val height = size * HEIGHT_OVER_BAR / 10 and 7.inv()
+            return Viewport(width, height, (Screen.WIDTH - width) / 2, (HEIGHT_OVER_BAR - height) / 2)
+        }
+
+        /** Half of the 8192 parts in which the tables split a turn. */
+        private const val HALF_TURN = 4096
+
+        private val HALF = Fixed(Fixed.ONE.bits / 2)
+        private val MAX_SCALE = 64.toFixed()
+        private val MIN_SCALE = Fixed(256)
 
         /** The angle number [index] of those in front of the view, which start at -90 degrees. */
-        fun fineAngle(index: Int): Angle = Angle((index shl 19).toUInt()) - Angle.DEG_90
+        private fun fineAngle(index: Int): Angle = Angle((index shl 19).toUInt()) - Angle.DEG_90
 
-        fun roundUp(value: Fixed): Int = (value + Fixed.ONE - Fixed(1)).toInt()
+        private fun roundUp(value: Fixed): Int = (value + Fixed.ONE - Fixed(1)).toInt()
     }
 }

@@ -1,13 +1,16 @@
 package doom
 
 import doom.app.Arguments
+import doom.app.Event
 import doom.app.TicClock
 import doom.app.versionText
 import doom.game.Doom
+import doom.game.Edition
 import doom.game.MapName
-import doom.game.Stage
-import doom.game.title
+import doom.game.SaveSlots
+import doom.game.Settings
 import doom.math.toFixed
+import doom.platform.Speakers
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
@@ -16,14 +19,7 @@ import doom.play.Rules
 import doom.play.Skill
 import doom.play.buildLevel
 import doom.play.subSectorAt
-import doom.render.Renderer
-import doom.render.Viewport
-import doom.render.tint
-import doom.ui.AutomapPainter
-import doom.ui.Font
-import doom.ui.Hud
-import doom.ui.MenuPainter
-import doom.ui.StatusBar
+import doom.sound.NoSound
 import doom.video.Palette
 import doom.video.Patch
 import doom.video.Screen
@@ -32,39 +28,104 @@ import doom.wad.Wad
 import java.nio.file.NoSuchFileException
 import javax.imageio.ImageIO
 import kotlin.io.path.Path
+import kotlin.io.path.exists
+import kotlin.io.path.name
+import kotlin.io.path.writeBytes
 
 private const val DEFAULT_IWAD = "wads/doom1.wad"
 
-/** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
+/** Where the saved games and the settings are, from the folder where the program begins. */
+private const val SAVES = "saves"
+
+/** Starts the port: the parts of D_DoomMain that are not in the other files (d_main.c, i_main.c). */
 fun main(args: Array<String>) {
     val arguments = Arguments(args.toList())
     println("DOOM v${versionText()} (Kotlin port)")
 
-    val files = listOf(arguments["-iwad"] ?: DEFAULT_IWAD) + arguments.list("-file")
+    // A demo can also be a file
+    val demoFiles = listOfNotNull(arguments["-playdemo"], arguments["-timedemo"]).map { "$it.lmp" }
+    val files =
+        listOf(arguments["-iwad"] ?: DEFAULT_IWAD) + arguments.list("-file") + demoFiles.filter { Path(it).exists() }
     val wad = files.map(::openFile).reduce(Wad::plus)
     println("${wad.lumps.size} lumps")
 
-    // Only -playdemo is in the original
+    // These are not in the original
     val map = arguments["-map"]
     val picture = arguments["-picture"]
-    val walk = arguments["-walk"]
-    val demo = arguments["-playdemo"]
-
     when {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> start(wad) { play(mapNamed(walk), rulesOf(arguments)) }
-        "-skill" in arguments -> start(wad) { play(rules = rulesOf(arguments)) }
-        demo != null -> start(wad) { require(playDemo(demo)) { "not a demo that can be played: $demo" } }
-        else -> start(wad)
+        else -> play(wad, arguments)
     }
 }
 
-private fun mapNamed(name: String): MapName =
-    requireNotNull(MapName.parse(name)) { "not the name of a map: $name" }
+/** Plays until somebody wants to quit, with the settings and the sound ready. */
+private fun play(wad: Wad, arguments: Arguments) {
+    val settingsFile = arguments["-config"]?.let(::Path) ?: Path(SAVES, "doom.cfg")
+    val settings = Settings().apply { load(settingsFile) }
+    val display = Display(wad, settings)
+    val sound = if ("-nosound" in arguments) NoSound else Speakers.open()
+    val doom =
+        Doom(
+            wad,
+            settings,
+            SaveSlots(Path(SAVES)),
+            sound,
+            // Without a number, almost twice as fast
+            turbo = if ("-turbo" in arguments) arguments.number("-turbo") ?: 200 else 100,
+            display.renderer.textures::heightOf,
+        )
+    doom.begin(arguments, Edition.of(wad))
 
-/** The part of D_DoomMain for `-skill`, from 1 to 5, `-nomonsters`, `-fast` and `-respawn`. */
+    try {
+        Window("DOOM", hasMouse = "-grabmouse" in arguments).use { window ->
+            if ("-timedemo" in arguments) time(doom, display, window) else run(doom, display, window)
+        }
+    } finally {
+        (sound as? AutoCloseable)?.close()
+    }
+
+    settings.save(settingsFile)
+    val name = arguments["-record"]
+    if (name != null) saveDemo(doom, "$name.lmp")
+}
+
+/** What the program begins with. If nothing is asked for, the title. */
+private fun Doom.begin(arguments: Arguments, edition: Edition) {
+    val demo = arguments["-playdemo"] ?: arguments["-timedemo"]
+    val slot = arguments.number("-loadgame")
+    val map = mapOf(arguments, edition)
+    val rules = rulesOf(arguments)
+
+    when {
+        demo != null ->
+            require(playDemo(Path(demo).name, isSingle = true)) { "not a demo that can be played: $demo" }
+
+        slot != null -> require(load(slot)) { "not a game that can go on: $slot" }
+        "-record" in arguments -> if (map != null) record(map, rules) else record(rules = rules)
+        map != null -> play(map, rules)
+        "-skill" in arguments -> play(rules = rules)
+    }
+}
+
+/** The map of `-warp 1 3` (`-warp 3` in DOOM II), of `-episode 1`, or of `-walk E1M3`, that is not in the original. */
+private fun mapOf(arguments: Arguments, edition: Edition): MapName? {
+    arguments["-walk"]?.let { name ->
+        return requireNotNull(MapName.parse(name)) { "not the name of a map: $name" }
+    }
+
+    val numbers = arguments.list("-warp").mapNotNull { it.toIntOrNull() }
+    val episode = arguments.number("-episode")
+    return when {
+        edition == Edition.COMMERCIAL -> numbers.firstOrNull()?.let { MapName.Numbered(it) }
+        numbers.size >= 2 -> MapName.InEpisode(numbers[0], numbers[1])
+        episode != null -> MapName.InEpisode(episode, number = 1)
+        else -> null
+    }
+}
+
+/** The rules of `-skill`, from 1 to 5, `-nomonsters`, `-fast` and `-respawn`. */
 private fun rulesOf(arguments: Arguments) =
     Rules(
         skill = arguments.number("-skill")?.let { Skill.entries.getOrNull(it - 1) } ?: Skill.MEDIUM,
@@ -73,72 +134,41 @@ private fun rulesOf(arguments: Arguments) =
         wantsReturns = "-respawn" in arguments,
     )
 
-/** D_DoomLoop: from the [first] thing that it has to do, until somebody wants to quit. */
-private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
-    val display = Display(wad)
-    val doom = Doom(wad, display.renderer.textures::heightOf).apply(first)
+/** D_DoomLoop: a turn in each tic. While the screen melts nothing else moves, and the keys wait. */
+private fun run(doom: Doom, display: Display, window: Window) {
     val clock = TicClock()
 
-    Window("DOOM").use { window ->
-        while (!doom.isOver) {
-            val tic = clock.tics()
+    while (!doom.isOver) {
+        val tic = clock.tics()
 
+        if (!display.isWiping) {
             for (event in window.events()) doom.handle(event)
             doom.tick()
             display.tick(doom.stage)
-            window.show(display.screen, display.draw(doom))
-
-            while (clock.tics() == tic) Thread.sleep(1)
         }
+        display.draw(doom)
+        window.show(display.screen, display.palette)
+
+        while (clock.tics() == tic) Thread.sleep(1)
     }
 }
 
-/** All that draws something, and the [screen] where it does it. */
-private class Display(wad: Wad) {
-    val screen = Screen()
-    val renderer = Renderer(wad, Viewport(Screen.WIDTH, StatusBar.TOP))
-    private val automapPainter = AutomapPainter(wad)
-    private val statusBar = StatusBar(wad)
-    private val hud = Hud(Font(wad))
-    private val menuPainter = MenuPainter(wad)
-    private val palettes = Palette.readAll(wad["PLAYPAL"])
-
-    fun tick(stage: Stage) {
-        if (stage is Stage.InLevel) statusBar.tick(stage.game.player)
+/** timingdemo: plays a demo as fast as it can, and says how long it took. */
+private fun time(doom: Doom, display: Display, window: Window) {
+    val clock = TicClock()
+    while (!doom.isOver && Event.Quit !in window.events()) {
+        doom.tick()
+        display.tick(doom.stage)
+        display.draw(doom)
+        window.show(display.screen, display.palette)
     }
+    println("timed ${doom.time} gametics in ${clock.tics()} realtics")
+}
 
-    /** D_Display: draws what the program is doing, and returns its palette. */
-    fun draw(doom: Doom): Palette {
-        val tint =
-            when (val stage = doom.stage) {
-                is Stage.Page -> {
-                    screen.draw(stage.picture)
-                    0
-                }
-
-                is Stage.InLevel -> {
-                    drawLevel(stage)
-                    stage.game.player.tint
-                }
-            }
-        menuPainter.draw(doom.menus, screen, doom.time)
-        return palettes[tint]
-    }
-
-    private fun drawLevel(stage: Stage.InLevel) {
-        val player = stage.game.player
-        // While the automap is open, what is before the player is not marked in it
-        val automap = (stage as? Stage.Play)?.automap?.takeIf { it.isOpen }
-        if (automap == null) {
-            renderer.draw(player, screen)
-        } else {
-            automapPainter.draw(automap, player, screen)
-            hud.drawTitle(stage.game.map.title, screen)
-        }
-
-        statusBar.draw(player, screen)
-        hud.draw(player, screen)
-    }
+private fun saveDemo(doom: Doom, name: String) {
+    val demo = doom.recording ?: return
+    Path(name).writeBytes(demo.toBytes())
+    println("Demo $name recorded")
 }
 
 /** As in the original, a file that is not there is only reported. */

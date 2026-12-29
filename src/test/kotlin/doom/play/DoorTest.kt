@@ -105,6 +105,9 @@ class DoorTest {
 
                 assertEquals(key in keys, game.sector.mover != null, "$key in $special")
                 assertEquals(listOf(if (key in keys) Sound.DOROPN else Sound.OOF), heard)
+                val color = keys.first().name.substringBefore('_').lowercase()
+                val text = if (key in keys) null else "You need a $color key to open this door"
+                assertEquals(text, game.world.player?.message?.text)
             }
         }
     }

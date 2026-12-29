@@ -55,7 +55,7 @@ enum class Life {
 }
 
 /** What the player is told, and the [time] of the level when it happened. */
-class Message(val text: String, val time: Int)
+class Message(val text: String, val time: Int, val isAlwaysSeen: Boolean = false)
 
 /** player_t: the one who plays, that moves a [thing] of the level with its commands. */
 class Player(val thing: Thing, kit: Kit = Kit()) {
@@ -89,7 +89,8 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
     private var isOnFloor = true
 
     /** usedown: it uses something only once each time that the key is pressed. */
-    private var wasUsing = true
+    internal var wasUsing = kit.wasUsing
+        private set
 
     /** damagecount: how red the screen is. */
     var pain: Int by Clamped(0, 0..MAX_PAIN)
@@ -130,11 +131,15 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
     var message: Message? = null
         private set
 
+    /** didsecret: if it has been in the hidden map of the episode. */
+    var knowsHidden = kit.knowsHidden
+        internal set
+
     /** The last one, because it uses what is above. */
     val arsenal = Arsenal(this, kit)
 
-    internal fun tell(text: String) {
-        message = Message(text, thing.world.time)
+    internal fun tell(text: String, isAlwaysSeen: Boolean = false) {
+        message = Message(text, thing.world.time, isAlwaysSeen)
     }
 
     /** P_PlayerThink. */
@@ -159,6 +164,14 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
         if (Power.INVISIBILITY !in powers) thing.flags -= ThingFlag.SHADOW
         pain--
         if (bonus > 0) bonus--
+    }
+
+    /** WI_checkForAccelerate: tells if it has just pressed one of its two keys. Between two levels it does no more. */
+    internal fun pressesAgain(): Boolean {
+        val isNew = (command.isShooting && !arsenal.isTriggerHeld) || (command.isUsing && !wasUsing)
+        arsenal.isTriggerHeld = command.isShooting
+        wasUsing = command.isUsing
+        return isNew
     }
 
     /** P_MovePlayer. */

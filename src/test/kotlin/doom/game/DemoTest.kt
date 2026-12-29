@@ -82,4 +82,33 @@ class DemoTest {
         assertNull(read(demoBytes(players = listOf(1, 1, 0, 0))))
         assertNull(read(demoBytes(rules = listOf(1, 0, 0, 0, 0))))
     }
+
+    @Test
+    fun `what is recorded can be played again`() {
+        val commands =
+            listOf(
+                Command(forward = -50, side = 40, turn = -1280, isShooting = true),
+                Command(isUsing = true, weapon = Weapon.CHAINSAW),
+                Command(),
+            )
+        val rules = Rules(Skill.HARD, hasMonsters = false, wantsSpeed = true, wantsReturns = true)
+        for ([map, edition] in
+        listOf(
+            MapName.InEpisode(episode = 3, number = 4) to Edition.REGISTERED,
+            MapName.Numbered(31) to Edition.COMMERCIAL,
+        )) {
+            val demo = assertNotNull(read(Demo(map, rules, commands).toBytes(), edition))
+            assertEquals(map, demo.map)
+            assertEquals(rules, demo.rules)
+            assertEquals(commands, demo.commands)
+        }
+    }
+
+    @Test
+    fun `the turns are recorded with less detail`() {
+        val turns = listOf(320, 640, -320, 127, 128, -128, -129, 32_767)
+        assertEquals(
+            listOf(256, 768, -256, 0, 256, 0, -256, -32_768),
+            turns.map { Command(turn = it).asRecorded().turn })
+    }
 }

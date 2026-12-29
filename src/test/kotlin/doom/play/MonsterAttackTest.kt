@@ -90,7 +90,7 @@ class MonsterAttackTest {
         spawnMonster(ThingType.TROOP, x = 60).act(Action.TROOP_ATTACK)
         assertEquals(1, things(ThingType.TROOP_SHOT).size)
         assertTrue(prey.health in 100 - 24..100 - 3)
-        assertEquals(listOf(Sound.CLAW), heard)
+        assertEquals(listOf(Sound.FIRSHT, Sound.CLAW), heard)
     }
 
     @Test

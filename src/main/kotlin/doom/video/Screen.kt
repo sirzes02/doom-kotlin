@@ -27,17 +27,28 @@ class Screen {
             return
         }
 
-        for ([index, column] in patch.columns.withIndex()) {
-            val screenX = left + if (flipped) patch.width - 1 - index else index
+        for (index in patch.columns.indices) {
+            drawColumn(patch, index, left + if (flipped) patch.width - 1 - index else index, top)
+        }
+    }
 
-            for (post in column) {
-                var position = (top + post.top) * WIDTH + screenX
+    /** F_DrawPatchCol: draws only one [column] of the picture, in the column [x] of the screen. */
+    fun drawColumn(patch: Patch, column: Int, x: Int, top: Int = 0) {
+        for (post in patch.columns[column]) {
+            var position = (top + post.top) * WIDTH + x
 
-                for (pixel in post.pixels) {
-                    pixels[position] = pixel
-                    position += WIDTH
-                }
+            for (pixel in post.pixels) {
+                pixels[position] = pixel
+                position += WIDTH
             }
+        }
+    }
+
+    /** Covers the first [rows] with a [flat] of 64 x 64, over and over. */
+    fun fill(flat: ByteArray, rows: Int = HEIGHT) {
+        for (y in 0..<rows) {
+            val start = (y and 63) * 64
+            for (x in 0..<WIDTH step 64) flat.copyInto(pixels, y * WIDTH + x, start, start + 64)
         }
     }
 

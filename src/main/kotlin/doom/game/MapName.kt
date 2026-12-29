@@ -20,6 +20,9 @@ sealed interface MapName {
     /** The map to which an [exit] leads, or null if this was the last one. */
     fun after(exit: Exit): MapName?
 
+    val isLast: Boolean
+        get() = after(Exit.NORMAL) == null
+
     /** Those of DOOM: E1M1, E1M2... */
     data class InEpisode(val episode: Int, val number: Int) : MapName {
         override fun after(exit: Exit): MapName? =
@@ -39,6 +42,9 @@ sealed interface MapName {
             }
 
         override fun toString() = "E${episode}M$number"
+
+        val isHidden: Boolean
+            get() = number == SECRET_OF_EPISODE
     }
 
     /** Those of DOOM II: MAP01, MAP02... */

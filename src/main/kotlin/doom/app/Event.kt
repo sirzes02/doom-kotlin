@@ -8,8 +8,21 @@ sealed interface Event {
 
     data class KeyUp(val key: Key) : Event
 
+    /** What the mouse moved, in its own units. */
+    data class MouseMoved(val right: Int, val forward: Int) : Event
+
+    data class MouseDown(val button: MouseButton) : Event
+
+    data class MouseUp(val button: MouseButton) : Event
+
     /** The window was closed. The original has no such event: there, X just ends the program. */
     data object Quit : Event
+}
+
+enum class MouseButton {
+    LEFT,
+    MIDDLE,
+    RIGHT,
 }
 
 /** A key, with the number the original gives it: letters, digits and signs have their ASCII code. */

@@ -108,7 +108,7 @@ class Automap(private val currentPlayer: () -> Player) {
         when (event) {
             is Event.KeyDown -> return if (isOpen) press(event.key) else event.key == Key.TAB && open()
             is Event.KeyUp -> if (isOpen) release(event.key)
-            Event.Quit -> {}
+            else -> {}
         }
         return false
     }

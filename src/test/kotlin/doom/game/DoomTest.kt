@@ -3,8 +3,15 @@ package doom.game
 import doom.app.Event
 import doom.app.Key
 import doom.math.toFixed
+import doom.play.Rules
+import doom.play.Skill
+import doom.play.tryMove
+import doom.sound.Sound
+import doom.testsupport.RecordedOutput
 import doom.testsupport.demoBytes
 import doom.testsupport.patchBytes
+import doom.testsupport.songBytes
+import doom.testsupport.soundBytes
 import doom.testsupport.toLumps
 import doom.testsupport.twoRooms
 import doom.ui.Automap
@@ -15,7 +22,9 @@ import java.nio.ByteBuffer
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -24,6 +33,7 @@ import org.junit.jupiter.api.Test
 /** Each page has a different width, and each demo a different number of tics, to tell them apart. */
 @Tag("game")
 class DoomTest {
+    private val output = RecordedOutput()
     private val start = MapThing(x = 40, y = 32, angle = 0, type = 1, options = 0)
 
     private fun wadOf(vararg maps: String, demos: Int = 3): Wad {
@@ -168,7 +178,7 @@ class DoomTest {
     }
 
     @Test
-    fun `after the last map comes the title again`() {
+    fun `after the last map comes the end, and it stays`() {
         val doom = wadOf("E1M1", "E1M8").begin()
         doom.play(MapName.InEpisode(episode = 1, number = 8))
         val played = doom.stage
@@ -176,7 +186,110 @@ class DoomTest {
         doom.handle(Event.KeyDown(Key.UP))
         repeat(100) { doom.tick() }
 
-        assertTrue(played.isOver)
-        assertNotSame(played, doom.stage)
+        assertSame(played, doom.stage)
+        assertNotNull(doom.game.finale)
+        repeat(5000) { doom.tick() }
+        assertSame(played, doom.stage)
+    }
+
+    @Test
+    fun `the results of a level go on under the menus, and forget the cheats`() {
+        val doom = wadOf("E1M1", "E1M2").begin()
+        doom.play()
+        val stage = assertIs<Stage.Play>(doom.stage)
+        doom.tick()
+        doom.handle(Event.KeyDown(Key.TAB))
+        doom.game.player.thing.tryMove(70.toFixed(), 32.toFixed())
+        doom.tick()
+        val intermission = assertNotNull(doom.game.intermission)
+
+        doom.handle(Event.KeyDown(Key('i')))
+        for (letter in "ddqd") doom.handle(Event.KeyDown(Key(letter)))
+        assertTrue(doom.game.player.cheats.isEmpty())
+
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        // A pause of a second, and the first number
+        repeat(35) { doom.tick() }
+        assertEquals(0, intermission.kills.value)
+        assertTrue(stage.automap.isOpen)
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        while (doom.game.intermission != null) {
+            for (event in listOf(Event.KeyDown(Key(' ')), Event.KeyUp(Key(' ')))) {
+                doom.handle(event)
+                doom.tick()
+            }
+        }
+        assertEquals("E1M2", doom.game.map.toString())
+        assertFalse(stage.automap.isOpen)
+    }
+
+    @Test
+    fun `the pause stops the level, but not the menus`() {
+        val doom = Doom(wadOf("E1M1"), output = output) { 128 }
+        doom.play()
+        repeat(3) { doom.tick() }
+        doom.handle(Event.KeyDown(Key.PAUSE))
+        repeat(3) { doom.tick() }
+        assertEquals(3, doom.game.world.time)
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        assertTrue(doom.menus.isOpen)
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+
+        doom.handle(Event.KeyDown(Key.PAUSE))
+        doom.tick()
+        assertEquals(4, doom.game.world.time)
+        assertEquals(listOf(true, false), output.pauses)
+    }
+
+    @Test
+    fun `what is recorded is a demo that goes to the same place`() {
+        val doom = wadOf("E1M1").begin()
+        assertNull(doom.recording)
+        doom.record(rules = Rules(Skill.HARD))
+        for (key in listOf(Key.UP, Key.LEFT)) doom.handle(Event.KeyDown(key))
+        repeat(12) { doom.tick() }
+        val recorded = doom.game.player.thing
+
+        val demo = Lump("MINE", ByteBuffer.wrap(assertNotNull(doom.recording).toBytes()))
+        val other = (wadOf("E1M1") + Wad(listOf(demo))).begin()
+        assertTrue(other.playDemo("MINE", isSingle = true))
+        repeat(12) { other.tick() }
+        val played = other.game.player.thing
+        assertEquals(recorded.x to recorded.y, played.x to played.y)
+        assertEquals(recorded.angle, played.angle)
+
+        // It was the only thing to do
+        assertFalse(other.isOver)
+        other.tick()
+        assertTrue(other.isOver)
+    }
+
+    @Test
+    fun `there is music in the title and in each map, as loud as it is set`() {
+        val songs = listOf("D_INTRO", "D_E1M1").map { Lump(it, ByteBuffer.wrap(songBytes(0x60))) }
+        val settings = Settings().apply { musicVolume = 4 }
+        val doom = Doom(wadOf("E1M1") + Wad(songs), settings, output = output) { 128 }
+        assertEquals(listOf(32), output.volumes)
+        doom.play()
+        repeat(3) { doom.tick() }
+
+        // The title is only heard once
+        assertEquals(listOf(false, true), output.songs.map { it.second })
+        settings.musicVolume = 15
+        doom.tick()
+        assertEquals(listOf(32, 120), output.volumes)
+    }
+
+    @Test
+    fun `the menus and the game are heard, and another level begins in silence`() {
+        val sound = Lump("DSPISTOL", ByteBuffer.wrap(soundBytes(List(5000) { 255 })))
+        val doom = Doom(wadOf("E1M1") + Wad(listOf(sound)), output = output) { 128 }
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        assertEquals(1, output.voices.size)
+
+        doom.play()
+        assertTrue(output.voices.single().isOver)
+        doom.game.onSound(Sound.OOF, null)
+        assertEquals(2, output.voices.size)
     }
 }

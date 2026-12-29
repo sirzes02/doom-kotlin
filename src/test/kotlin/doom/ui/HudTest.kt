@@ -50,4 +50,13 @@ class HudTest {
         val screen = Screen().also { hud.drawTitle("map", it) }
         assertEquals(listOf(0, 'M'.code, 'M'.code, 0), listOf(159, 160, 166, 167).map { screen[0, it] })
     }
+
+    @Test
+    fun `who does not want messages only sees that they are off`() {
+        fun firstLetter(): Int = Screen().also { hud.draw(player, it, showsMessages = false) }[0, 0]
+        player.tell("hello")
+        assertEquals(0, firstLetter())
+        player.tell("off", isAlwaysSeen = true)
+        assertEquals('O'.code, firstLetter())
+    }
 }

@@ -20,6 +20,11 @@ data class Kit(
     val ammo: Map<Ammo, Int> = mapOf(Ammo.CLIP to FIRST_BULLETS),
     val hasBackpack: Boolean = false,
     val cheats: Set<Cheat> = emptySet(),
+    /** didsecret: if it has been in the hidden map of the episode. */
+    val knowsHidden: Boolean = false,
+    /** attackdown and usedown: the keys that it was already pressing. */
+    val wasShooting: Boolean = true,
+    val wasUsing: Boolean = true,
 )
 
 /** G_PlayerFinishLevel: what it takes to the next level. The keys and the powers stay in this one. */
@@ -33,4 +38,7 @@ fun Player.pack(): Kit =
         ammo = Ammo.entries.associateWith { arsenal[it] },
         hasBackpack = arsenal.hasBackpack,
         cheats = cheats.toSet(),
+        knowsHidden = knowsHidden,
+        wasShooting = arsenal.isTriggerHeld,
+        wasUsing = wasUsing,
     )

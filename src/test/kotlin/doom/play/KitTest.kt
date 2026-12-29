@@ -24,6 +24,9 @@ class KitTest {
             weapon = Weapon.PLASMA_RIFLE,
             ammo = mapOf(Ammo.CLIP to 300, Ammo.SHELL to 0, Ammo.CELL to 45, Ammo.MISSILE to 2),
             hasBackpack = true,
+            knowsHidden = true,
+            wasShooting = false,
+            wasUsing = false,
         )
 
     @Test

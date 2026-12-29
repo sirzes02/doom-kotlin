@@ -56,4 +56,17 @@ class ScreenTest {
 
         assertTrue(screen.pixels.all { it == 0.toByte() })
     }
+
+    @Test
+    fun `a floor covers the rows that it is told`() {
+        screen.fill(ByteArray(64 * 64) { (it % 64).toByte() }, rows = 100)
+        assertEquals(listOf(0, 63, 0, 63), listOf(0, 63, 64, 319).map { screen[it, 99] })
+        assertEquals(0, screen[63, 100])
+    }
+
+    @Test
+    fun `a single column of a picture can be anywhere`() {
+        screen.drawColumn(patch(), column = 1, x = 30, top = 5)
+        assertEquals(listOf(0, 3), listOf(screen[30, 5], screen[30, 6]))
+    }
 }

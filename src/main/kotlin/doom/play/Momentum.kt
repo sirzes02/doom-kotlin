@@ -5,6 +5,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.sound.Sound
 
 /** MAXMOVE: the most that a thing moves in a tic. */
 private val MAX_SPEED = 30.toFixed()
@@ -116,7 +117,12 @@ internal fun Thing.riseOrFall() {
         z = floorZ
         // It bounces
         if (isSkullFlying) momentumZ = -momentumZ
-        if (momentumZ < -HARD_LANDING) player?.land(momentumZ)
+        if (momentumZ < -HARD_LANDING) {
+            player?.let {
+                it.land(momentumZ)
+                cry(Sound.OOF)
+            }
+        }
         momentumZ = maxOf(momentumZ, Fixed.ZERO)
         if (canBurst) return burst()
     } else if (ThingFlag.NO_GRAVITY !in flags) {

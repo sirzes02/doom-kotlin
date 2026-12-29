@@ -22,7 +22,7 @@ private val HEXADECIMAL = HexFormat {
     }
 }
 
-/** The cheats of DOOM. idmus, which changes the music, comes with it. */
+/** The cheats of DOOM. */
 internal fun doomCheats(): CheatCodes = cheatCodes {
     "iddqd" { if (player.toggleGodMode()) "Degreelessness Mode On" else "Degreelessness Mode Off" }
     "idfa" {
@@ -54,6 +54,15 @@ internal fun doomCheats(): CheatCodes = cheatCodes {
         "... doesn't suck - GM"
     }
 
+    "idmus"(parameters = 2) { typed ->
+        val track = edition.trackFor(typed)
+        if (track == null) {
+            "IMPOSSIBLE SELECTION"
+        } else {
+            chosenTrack = track
+            "Music Change"
+        }
+    }
     "idmypos" {
         val [angle, x, y] = with(player.thing) { listOf(angle.bits.toInt(), x.bits, y.bits) }
             .map { it.toHexString(HEXADECIMAL) }

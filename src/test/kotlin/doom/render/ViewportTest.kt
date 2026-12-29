@@ -4,6 +4,7 @@ import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
@@ -38,5 +39,16 @@ class ViewportTest {
 
         assertEquals(5, (view.distanceTo(3.toFixed(), (-4).toFixed()) + Fixed(0x8000)).toInt())
         assertEquals(Fixed.ZERO, view.distanceTo(Fixed.ZERO, Fixed.ZERO))
+    }
+
+    @Test
+    fun `each size is in the middle of what the status bar leaves`() {
+        fun sizeOf(number: Int) = with(Viewport.ofSize(number)) { listOf(left, top, width, height) }
+
+        assertEquals(listOf(112, 60, 96, 48), sizeOf(3))
+        assertEquals(listOf(16, 12, 288, 144), sizeOf(9))
+        assertEquals(listOf(0, 0, 320, 168), sizeOf(10))
+        assertEquals(listOf(0, 0, 320, 200), sizeOf(11))
+        assertFailsWith<IllegalArgumentException> { sizeOf(12) }
     }
 }

@@ -12,6 +12,9 @@ repositories {
 }
 
 dependencies {
+    // Coroutines are not in the standard library, only what they are built with. They play the sound (doom.platform)
+    implementation(libs.kotlinx.coroutines)
+
     // kotlin.test: assertions written for Kotlin, run by JUnit
     testImplementation(kotlin("test"))
     testImplementation(platform(libs.junit.bom))

@@ -22,10 +22,10 @@ private const val TICS_PER_SECOND = 35
 private const val CLOSED_WAIT = 30 * TICS_PER_SECOND
 
 /** The two cards that open the same locks. */
-enum class Lock(vararg val keys: DoorKey) {
-    BLUE(DoorKey.BLUE_CARD, DoorKey.BLUE_SKULL),
-    YELLOW(DoorKey.YELLOW_CARD, DoorKey.YELLOW_SKULL),
-    RED(DoorKey.RED_CARD, DoorKey.RED_SKULL),
+enum class Lock(val color: String, vararg val keys: DoorKey) {
+    BLUE("blue", DoorKey.BLUE_CARD, DoorKey.BLUE_SKULL),
+    YELLOW("yellow", DoorKey.YELLOW_CARD, DoorKey.YELLOW_SKULL),
+    RED("red", DoorKey.RED_CARD, DoorKey.RED_SKULL),
 }
 
 /** What a door does, and with what it begins. */
@@ -164,7 +164,7 @@ private fun World.addDoor(sector: Sector, type: DoorType, phase: DoorPhase = typ
 /** EV_VerticalDoor: opens the door that is behind a [line], if it is one and the [user] has the key. */
 internal fun World.openByHand(line: Line, user: Thing) {
     val type = MANUAL_DOORS[line.special] ?: return
-    if (type.lock != null && !user.canOpen(type.lock)) return
+    if (type.lock != null && !user.canOpen(type.lock, "open this door")) return
     // The original does not check that there is something behind
     val sector = line.left?.sector ?: return
 
@@ -180,7 +180,7 @@ internal fun World.openByHand(line: Line, user: Thing) {
 
 /** EV_DoDoor and EV_DoLockedDoor: moves the doors with the tag of the [line]. Tells if any of them began. */
 internal fun Thing.moveDoors(line: Line, type: DoorType): Boolean {
-    if (type.lock != null && !canOpen(type.lock)) return false
+    if (type.lock != null && !canOpen(type.lock, "activate this object")) return false
 
     return world.moveDoors(line.tag, type)
 }
@@ -195,11 +195,12 @@ internal fun World.moveDoors(tag: Int, type: DoorType): Boolean =
         }
     }
 
-/** Only the players have keys. Without the right one, they complain. */
-private fun Thing.canOpen(lock: Lock): Boolean {
+/** Only the players have keys. Without the right one, they complain, and are told what for they need it. */
+private fun Thing.canOpen(lock: Lock, purpose: String): Boolean {
     val player = player ?: return false
     if (lock.keys.any { it in player.keys }) return true
 
+    player.tell("You need a ${lock.color} key to $purpose")
     world.onSound(Sound.OOF, null)
     return false
 }

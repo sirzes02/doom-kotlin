@@ -9,6 +9,9 @@ import doom.video.Screen
 
 /** Draws in the part of the [screen] that shows the level. */
 class Canvas(private val screen: Screen, private val viewport: Viewport, private val fuzz: Fuzz) {
+    /** columnofs and ylookup: where a pixel of the view is in the screen. */
+    private fun positionOf(x: Int, row: Int): Int = (viewport.top + row) * Screen.WIDTH + viewport.left + x
+
     /**
      * R_DrawColumn: draws the rows from [top] to [bottom] of the column [x].
      *
@@ -16,7 +19,7 @@ class Canvas(private val screen: Screen, private val viewport: Viewport, private
      */
     fun drawColumn(x: Int, top: Int, bottom: Int, source: ByteArray, colors: ByteArray, middle: Fixed, step: Fixed) {
         val pixels = screen.pixels
-        var position = top * Screen.WIDTH + x
+        var position = positionOf(x, top)
         var point = Fixed(middle.bits + (top - viewport.centerY) * step.bits)
 
         for (row in top..bottom) {
@@ -33,7 +36,7 @@ class Canvas(private val screen: Screen, private val viewport: Viewport, private
 
         // The first and the last row do not have another one at both sides
         for (row in maxOf(top, 1)..minOf(bottom, viewport.height - 2)) {
-            val position = row * Screen.WIDTH + x
+            val position = positionOf(x, row)
             pixels[position] = fuzz.colorAt(position, pixels)
         }
     }
@@ -86,7 +89,7 @@ class Canvas(private val screen: Screen, private val viewport: Viewport, private
         stepY: Fixed,
     ) {
         val pixels = screen.pixels
-        val rowStart = row * Screen.WIDTH
+        val rowStart = positionOf(x = 0, row)
         var sourceX = x
         var sourceY = y
 

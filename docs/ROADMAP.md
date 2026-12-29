@@ -73,14 +73,17 @@ At the end: the game can be played.
 
 At the end: menus, status bar, levels one after another, saved games.
 
-- [ ] `g_game`, `d_main` → `doom.game`
+- [x] `g_game`, `d_main`, `g_game` (demos) → `doom.game` (`Game`, `Doom`, `Stage`, `Demo`, `Edition`, `MapName`), `doom.Display`: nested `sealed` interfaces, `Sequence` as a script of what comes next, properties with a private `set` that does something
 - [x] `m_menu`, `m_cheat` → `doom.ui`, `doom.game` (`DoomMenus`, `CheatCodes`): type-safe builders (`@DslMarker`), `invoke` on a text
-- [ ] `m_misc` (the settings)
-- [ ] `st_lib`, `st_stuff`, `hu_lib`, `hu_stuff`, `am_map`, `wi_stuff`, `f_finale`, `f_wipe`, `dstrings` → `doom.ui`
-- [ ] `p_saveg` → `doom.game.SavedGame`
+- [x] `m_misc` (the settings) → `doom.game.Settings`: property delegates that sign themselves up, `ReadWriteProperty`
+- [x] `st_lib`, `st_stuff`, `hu_lib`, `hu_stuff`, `am_map`, `wi_stuff`, `f_finale`, `f_wipe`, `dstrings`, `r_draw` (the frame of the view) → `doom.ui` (`StatusBar`, `Face`, `Hud`, `Automap`, `Intermission`, `Finale`, `Cast`, `Wipe`, `ViewBorder`): context parameters, `sealed` types that say what is seen, `trimIndent`, `do … while`
+- [x] `p_saveg` → `doom.game` (`SavedGame`, `SaveSlots`, `LevelLog`), another way: [adr/0002](adr/0002-saved-games-by-replay.md): streams of Java with extension functions, `reified` types with `enumValues`, `use`
 
 ## Phase 8: sound — coroutines
 
 At the end: sound effects and music, with Java Sound.
 
-- [ ] `s_sound`, `sounds`, `i_sound` → `doom.sound`, `doom.platform.Sound`: coroutines, compared with a plain thread
+- [x] `s_sound`, `sounds`, `i_sound` → `doom.sound` (`SoundEffects`, `Mixer`, `Voice`, `Song`, `Jukebox`), `doom.platform` (`Speakers`, `MusicPlayer`): coroutines, compared with a plain thread: scopes, `Channel`, `async`, `StateFlow`, cancellation; `@Volatile`
+
+Left out: network games (`d_net`, `i_net`), the joystick, the low detail, the screenshots, and the keys in the file of
+settings.

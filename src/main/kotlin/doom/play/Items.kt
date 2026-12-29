@@ -1,8 +1,10 @@
-// Ported from linuxdoom-1.10/p_inter.c (P_TouchSpecialThing, P_GiveBody, P_GiveCard, P_GivePower)
+// Ported from linuxdoom-1.10/p_inter.c (P_TouchSpecialThing, P_GiveBody, P_GiveCard, P_GivePower) and d_englsh.h
+// (GOT...)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play
 
 import doom.math.toFixed
+import doom.sound.Sound
 
 /** BONUSADD: how much each item lights up the screen. */
 private const val BONUS = 6
@@ -26,15 +28,101 @@ enum class DoorKey {
     RED_SKULL,
 }
 
+/** What the player is told when it takes something. The original has another text for the medikits, never seen. */
+private val TEXTS =
+    mapOf(
+        ThingType.HEALTH_BONUS to "Picked up a health bonus.",
+        ThingType.STIMPACK to "Picked up a stimpack.",
+        ThingType.MEDIKIT to "Picked up a medikit.",
+        ThingType.SOUL_SPHERE to "Supercharge!",
+        ThingType.MEGA_SPHERE to "MegaSphere!",
+        ThingType.ARMOR_BONUS to "Picked up an armor bonus.",
+        ThingType.GREEN_ARMOR to "Picked up the armor.",
+        ThingType.BLUE_ARMOR to "Picked up the MegaArmor!",
+        ThingType.BLUE_CARD to "Picked up a blue keycard.",
+        ThingType.YELLOW_CARD to "Picked up a yellow keycard.",
+        ThingType.RED_CARD to "Picked up a red keycard.",
+        ThingType.BLUE_SKULL to "Picked up a blue skull key.",
+        ThingType.YELLOW_SKULL to "Picked up a yellow skull key.",
+        ThingType.RED_SKULL to "Picked up a red skull key.",
+        ThingType.INVULNERABILITY to "Invulnerability!",
+        ThingType.BERSERK to "Berserk!",
+        ThingType.INVISIBILITY to "Partial Invisibility",
+        ThingType.RADIATION_SUIT to "Radiation Shielding Suit",
+        ThingType.COMPUTER_MAP to "Computer Area Map",
+        ThingType.LIGHT_GOGGLES to "Light Amplification Visor",
+        ThingType.CLIP to "Picked up a clip.",
+        ThingType.AMMO_BOX to "Picked up a box of bullets.",
+        ThingType.SHELLS to "Picked up 4 shotgun shells.",
+        ThingType.SHELL_BOX to "Picked up a box of shotgun shells.",
+        ThingType.ROCKET_AMMO to "Picked up a rocket.",
+        ThingType.ROCKET_BOX to "Picked up a box of rockets.",
+        ThingType.CELL to "Picked up an energy cell.",
+        ThingType.CELL_PACK to "Picked up an energy cell pack.",
+        ThingType.BACKPACK to "Picked up a backpack full of ammo!",
+        ThingType.SHOTGUN to "You got the shotgun!",
+        ThingType.SUPER_SHOTGUN to "You got the super shotgun!",
+        ThingType.CHAINGUN to "You got the chaingun!",
+        ThingType.ROCKET_LAUNCHER to "You got the rocket launcher!",
+        ThingType.PLASMA_GUN to "You got the plasma gun!",
+        ThingType.BFG_WEAPON to "You got the BFG9000!  Oh, yes.",
+        ThingType.CHAINSAW to "A chainsaw!  Find some meat!",
+    )
+
+private val KEYS =
+    mapOf(
+        ThingType.BLUE_CARD to DoorKey.BLUE_CARD,
+        ThingType.YELLOW_CARD to DoorKey.YELLOW_CARD,
+        ThingType.RED_CARD to DoorKey.RED_CARD,
+        ThingType.BLUE_SKULL to DoorKey.BLUE_SKULL,
+        ThingType.YELLOW_SKULL to DoorKey.YELLOW_SKULL,
+        ThingType.RED_SKULL to DoorKey.RED_SKULL,
+    )
+
+/** What does not sound as the other items. */
+private val WEAPONS =
+    setOf(
+        ThingType.SHOTGUN,
+        ThingType.SUPER_SHOTGUN,
+        ThingType.CHAINGUN,
+        ThingType.ROCKET_LAUNCHER,
+        ThingType.PLASMA_GUN,
+        ThingType.BFG_WEAPON,
+        ThingType.CHAINSAW,
+    )
+private val WONDERS =
+    setOf(
+        ThingType.SOUL_SPHERE,
+        ThingType.MEGA_SPHERE,
+        ThingType.INVULNERABILITY,
+        ThingType.BERSERK,
+        ThingType.INVISIBILITY,
+        ThingType.RADIATION_SUIT,
+        ThingType.COMPUTER_MAP,
+        ThingType.LIGHT_GOGGLES,
+    )
+
 /** P_TouchSpecialThing: the player is over an [item], and takes it if it is of any use. */
 internal fun Player.touch(item: Thing) {
     // A dead player can slide over it too
     if (item.z - thing.z !in LOWEST_REACH..thing.height || thing.health <= 0) return
+    val knownKeys = keys.size
     if (!take(item)) return
+
+    // A key that it already had says nothing
+    if (item.type !in KEYS || keys.size > knownKeys) TEXTS[item.type]?.let { tell(it) }
 
     if (ThingFlag.COUNT_ITEM in item.flags) items++
     item.remove()
     bonus += BONUS
+
+    val sound =
+        when (item.type) {
+            in WEAPONS -> Sound.WPNUP
+            in WONDERS -> Sound.GETPOW
+            else -> Sound.ITEMUP
+        }
+    thing.world.onSound(sound, null)
 }
 
 /** What each item does. It returns if it was of any use: if not, the item stays where it is. */
@@ -58,13 +146,6 @@ private fun Player.take(item: Thing): Boolean {
 
         ThingType.GREEN_ARMOR -> armor.wear(Armor.Kind.GREEN)
         ThingType.BLUE_ARMOR -> armor.wear(Armor.Kind.BLUE)
-
-        ThingType.BLUE_CARD -> keep(DoorKey.BLUE_CARD)
-        ThingType.YELLOW_CARD -> keep(DoorKey.YELLOW_CARD)
-        ThingType.RED_CARD -> keep(DoorKey.RED_CARD)
-        ThingType.BLUE_SKULL -> keep(DoorKey.BLUE_SKULL)
-        ThingType.YELLOW_SKULL -> keep(DoorKey.YELLOW_SKULL)
-        ThingType.RED_SKULL -> keep(DoorKey.RED_SKULL)
 
         ThingType.INVULNERABILITY -> gain(Power.INVULNERABILITY)
         ThingType.BERSERK -> {
@@ -98,6 +179,7 @@ private fun Player.take(item: Thing): Boolean {
         ThingType.BFG_WEAPON -> arsenal.take(Weapon.BFG)
         ThingType.CHAINSAW -> arsenal.take(Weapon.CHAINSAW)
 
+        in KEYS -> keep(KEYS.getValue(item.type))
         else -> error("${item.type} cannot be picked up")
     }
 }

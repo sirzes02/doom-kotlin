@@ -15,8 +15,9 @@ class Hud(private val font: Font) {
     fun drawTitle(title: String, screen: Screen) =
         font.write(screen, title, x = 0, y = StatusBar.TOP - 1 - font.height)
 
-    fun draw(player: Player, screen: Screen) {
-        val message = player.message ?: return
+    /** showMessages: who does not want them still sees the one that says so. */
+    fun draw(player: Player, screen: Screen, showsMessages: Boolean = true) {
+        val message = player.message?.takeIf { showsMessages || it.isAlwaysSeen } ?: return
         val age = player.thing.world.time - message.time
         if (age < MESSAGE_TICS) font.write(screen, message.text, x = 0, y = 0)
     }

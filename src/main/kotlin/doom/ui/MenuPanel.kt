@@ -10,11 +10,23 @@ import doom.sound.Sound
 private val YES = Key('y')
 private val ANSWERS = setOf(YES, Key('n'), Key(' '), Key.ESCAPE)
 
+/** SAVESTRINGSIZE: what fits in the name of a saved game. The original also measures it, letter by letter. */
+private const val LONGEST_TEXT = 23
+
+/** What can be written: all that has a picture. */
+private val WRITABLE = ' '..'_'
+
 /** The menus while they are used: which one is open, and what it asks. */
 @MenuDsl
-class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuAction>) {
+class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, Shortcut>) {
     /** A text that waits for a key. If it is a question, [onYes] is what comes after a yes. */
     class Message(val text: String, internal val onYes: (() -> Unit)?)
+
+    /** saveStringEnter: a [text] that is being written in the chosen item. What comes [then] is only for the enter. */
+    class Writing(text: String, internal val then: (String) -> Unit) {
+        var text = text
+            internal set
+    }
 
     /** S_StartSound. */
     var onSound: (Sound) -> Unit = {}
@@ -27,6 +39,9 @@ class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuActi
         get() = path.lastOrNull()
 
     var message: Message? = null
+        private set
+
+    var writing: Writing? = null
         private set
 
     /** menuactive. */
@@ -51,7 +66,15 @@ class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuActi
     }
 
     /** M_ClearMenus. */
-    fun close() = path.clear()
+    fun close() {
+        path.clear()
+        writing = null
+    }
+
+    /** M_SaveSelect: lets the player change a [text], and then does something with it, if there is any left. */
+    fun write(text: String, then: (String) -> Unit) {
+        writing = Writing(text, then)
+    }
 
     /** M_StartMessage: shows a [text] until a key is pressed. */
     fun tell(text: String) {
@@ -69,11 +92,32 @@ class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuActi
         val question = message
         val menu = current
 
+        val writing = writing
+
         return when {
+            writing != null -> type(writing, key)
             question != null -> answer(question, key)
             menu != null -> choose(menu, key)
             else -> callUp(key)
         }
+    }
+
+    /** The part of M_Responder for the name of a saved game: all the keys are for it. */
+    private fun type(writing: Writing, key: Key): Boolean {
+        when (key) {
+            Key.BACKSPACE -> writing.text = writing.text.dropLast(1)
+            Key.ESCAPE -> this.writing = null
+            Key.ENTER -> {
+                this.writing = null
+                if (writing.text.isNotEmpty()) writing.then(writing.text)
+            }
+
+            else -> {
+                val letter = key.code.toChar().uppercaseChar()
+                if (letter in WRITABLE && writing.text.length < LONGEST_TEXT) writing.text += letter
+            }
+        }
+        return true
     }
 
     /** Whatever the answer is, all the menus are closed. */
@@ -92,14 +136,16 @@ class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuActi
         when (key) {
             Key.UP -> move(menu, step = -1)
             Key.DOWN -> move(menu, step = 1)
-            // They are for the items that have a value
-            Key.LEFT, Key.RIGHT -> {}
+            Key.LEFT -> change(menu, step = -1)
+            Key.RIGHT -> change(menu, step = 1)
 
-            Key.ENTER ->
+            Key.ENTER -> {
+                change(menu, step = 1)
                 menu.chosen.action?.let { act ->
                     act()
                     onSound(Sound.PISTOL)
                 }
+            }
 
             Key.ESCAPE -> {
                 close()
@@ -125,11 +171,24 @@ class MenuPanel(private val main: Menu, private val shortcuts: Map<Key, MenuActi
         onSound(Sound.PSTOP)
     }
 
+    /** Only some items have a value. */
+    private fun change(menu: Menu, step: Int) {
+        val change = menu.chosen.change ?: return
+        change(step)
+        onSound(Sound.STNMOV)
+    }
+
     /** The keys while they are closed. */
     private fun callUp(key: Key): Boolean {
-        val act: MenuAction = shortcuts[key] ?: if (key == Key.ESCAPE) ({ open() }) else return false
-        onSound(Sound.SWTCHN)
-        act()
+        if (key == Key.ESCAPE) {
+            open()
+            onSound(Sound.SWTCHN)
+            return true
+        }
+
+        val shortcut = shortcuts[key]?.takeIf { it.isFree() } ?: return false
+        shortcut.sound?.let(onSound)
+        shortcut.action(this)
         return true
     }
 }

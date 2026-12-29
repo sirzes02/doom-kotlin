@@ -40,9 +40,10 @@ class LastBossTest {
         repeat(5) { game.boss.throwCube() }
 
         assertEquals(List(5) { spots[it % 2] }, game.things(ThingType.SPAWN_SHOT).map { it.target })
-        // They are heard everywhere
-        assertEquals(listOf(Sound.BOSSIT) + List(5) { Sound.BOSPIT }, heard.map { [sound, _] -> sound })
-        assertTrue(heard.all { [_, from] -> from == null })
+        // They are heard everywhere, and also where they start, as any other missile
+        val everywhere = heard.filter { [_, from] -> from == null }.map { [sound, _] -> sound }
+        assertEquals(listOf(Sound.BOSSIT) + List(5) { Sound.BOSPIT }, everywhere)
+        assertEquals(List(5) { Sound.BOSPIT }, heard.filter { [_, from] -> from != null }.map { [sound, _] -> sound })
     }
 
     @Test

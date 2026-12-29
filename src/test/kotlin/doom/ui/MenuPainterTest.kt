@@ -97,4 +97,42 @@ class MenuPainterTest {
         MenuPainter(wad).draw(menuPanel(menu(x = 100, y = 40) { item("FIRST") }), screen, time = 0)
         assertEquals(setOf<Byte>(0), screen.pixels.toSet())
     }
+
+    /** The same with what the values need. Each piece has its own color. */
+    private fun painterOfValues(): MenuPainter {
+        val names = listOf("M_THERML", "M_THERMM", "M_THERMR", "M_THERMO", "M_LSLEFT", "M_LSCNTR", "M_LSRGHT")
+        val pieces = names.mapIndexed { index, name -> name to solidBytes(8, 8, index + 1) }
+        return MenuPainter(wad + Wad(pieces.map { [name, bytes] -> Lump(name, ByteBuffer.wrap(bytes)) }))
+    }
+
+    @Test
+    fun `a value is a mark in a bar, or a word`() {
+        val panel = menuPanel(
+            menu(x = 100, y = 40) {
+                gauge("FIRST", 'f', width = 4, { 2 }) {}
+                choice("FIRST", 's', x = 50, { "SECOND" })
+            }
+        )
+        panel.open()
+        painterOfValues().draw(panel, screen, time = 0)
+
+        assertEquals(listOf(1, 2, 2, 4, 2, 3, 0), (0..6).map { screen[104 + it * 8, 60] })
+        assertEquals(listOf(201, 202), listOf(100, 150).map { screen[it, 72] })
+    }
+
+    @Test
+    fun `a text is in a box, and has a mark at its end while it is written`() {
+        val panel = menuPanel(menu(x = 100, y = 40) { box('1', { "ab" }) { write("abc") {} } })
+        panel.open()
+        fun draw(): List<Int> {
+            screen.pixels.fill(0)
+            painterOfValues().draw(panel, screen, time = 0)
+            return (0..4).map { screen[102 + it * 6, 40] }
+        }
+
+        assertEquals(listOf('A'.code, 'B'.code, 0, 0, 0), draw())
+        assertEquals(listOf(5, 6, 6, 7, 0), listOf(92, 100, 291, 292, 300).map { screen[it, 54] })
+        panel.handle(Event.KeyDown(Key.ENTER))
+        assertEquals(listOf('A'.code, 'B'.code, 'C'.code, '_'.code, 0), draw())
+    }
 }

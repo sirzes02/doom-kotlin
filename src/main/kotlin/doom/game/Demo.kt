@@ -1,4 +1,5 @@
-// Ported from linuxdoom-1.10/g_game.c (G_DoPlayDemo, G_ReadDemoTiccmd) and d_event.h (buttoncode_t)
+// Ported from linuxdoom-1.10/g_game.c (G_DoPlayDemo, G_ReadDemoTiccmd, G_BeginRecording, G_WriteDemoTiccmd) and
+// d_event.h (buttoncode_t)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.game
 
@@ -29,6 +30,23 @@ private const val SPECIAL = 128
 
 /** A recorded game: not what was seen, but what the player ordered in each tic. */
 class Demo(val map: MapName, val rules: Rules, val commands: List<Command>) {
+    /** G_BeginRecording, and G_WriteDemoTiccmd for each command: the demo as [read] expects it. */
+    fun toBytes(): ByteArray {
+        val [episode, number] =
+            when (map) {
+                is MapName.InEpisode -> map.episode to map.number
+                is MapName.Numbered -> 1 to map.number
+            }
+        // No deathmatch, and only the first player, who is the one who looks
+        val header =
+            listOf(VERSION, rules.skill.ordinal, episode, number, 0) +
+                listOf(rules.hasReturns, rules.isFast, !rules.hasMonsters).map { if (it) 1 else 0 } +
+                listOf(0, 1, 0, 0, 0)
+        val body = commands.flatMap { listOf(it.forward, it.side, it.turn shr 8, buttonsOf(it)) }
+
+        return (header + body).map { it.toByte() }.toByteArray() + END
+    }
+
     companion object {
         /** Reads a demo, or returns null if this port cannot play it as it was. */
         fun read(lump: Lump, edition: Edition): Demo? {
@@ -57,6 +75,18 @@ class Demo(val map: MapName, val rules: Rules, val commands: List<Command>) {
             return Demo(map, rules, data.readCommands())
         }
     }
+}
+
+/**
+ * A command as a demo keeps it: with less detail in the turns. Who records a demo has to play with these, so that later
+ * it goes to the same places.
+ */
+internal fun Command.asRecorded(): Command = copy(turn = ((turn + 128) shr 8).toByte() * 256)
+
+private fun buttonsOf(command: Command): Int {
+    val shoot = if (command.isShooting) SHOOT else 0
+    val use = if (command.isUsing) USE else 0
+    return shoot or use or (command.weapon?.let { CHANGE or (it.ordinal shl WEAPON_SHIFT) } ?: 0)
 }
 
 private fun ByteBuffer.unsignedByte(): Int = get().toUByte().toInt()

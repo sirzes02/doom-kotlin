@@ -46,6 +46,11 @@ class MapNameTest {
     }
 
     @Test
+    fun `the ninth map of an episode is hidden`() {
+        assertEquals(listOf(9), (1..9).filter { MapName.InEpisode(episode = 1, number = it).isHidden })
+    }
+
+    @Test
     fun `the secret exit of an episode leads to its ninth map`() {
         assertEquals("E1M9", next("E1M3", Exit.SECRET))
         assertEquals("E2M9", next("E2M5", Exit.SECRET))

@@ -10,7 +10,7 @@ import doom.video.Screen
 import doom.wad.Wad
 
 /** Draws a level as it is seen from a point of it. */
-class Renderer(wad: Wad, private val viewport: Viewport) {
+class Renderer(wad: Wad, var viewport: Viewport) {
     val textures = Textures.read(wad)
     private val flats = Flats(wad)
     private val sprites = Sprites.read(wad)

@@ -162,4 +162,76 @@ class MenuPanelTest {
         press(listOf(Key.BACKSPACE))
         assertSame(main, panel.current)
     }
+
+    @Test
+    fun `a value goes up and down, and the skull does not stop under it`() {
+        var value = 3
+        val menu = menu(x = 0, y = 0) {
+            gauge("SIZE", 's', width = 9, { value }) { value += it }
+            choice("WORD", 'w', x = 50, { "YES" })
+        }
+        val panel = menuPanel(menu).apply { open() }
+        panel.onSound = { sounds += it }
+        fun press(keys: List<Key>) = keys.forEach { panel.handle(Event.KeyDown(it)) }
+
+        press(listOf(Key.LEFT, Key.LEFT, Key.RIGHT, Key.ENTER))
+        assertEquals(3, value)
+        assertEquals(List(4) { Sound.STNMOV }, sounds)
+        assertEquals(Readout.Gauge(width = 9, mark = 3), menu.items.first().readout?.invoke())
+
+        press(listOf(Key.DOWN))
+        assertEquals("WORD", menu.chosen.picture)
+        assertEquals(Readout.Word("YES", x = 50), menu.chosen.readout?.invoke())
+        press(listOf(Key.DOWN))
+        assertEquals("SIZE", menu.chosen.picture)
+    }
+
+    /** The menu of the slots, where a name is being written. */
+    private fun writeOver(text: String): MenuPanel =
+        menuPanel(menu(x = 0, y = 0) { box('1', { text }) { write(text) { name -> done += name } } }).apply {
+            open()
+            handle(Event.KeyDown(Key.ENTER))
+        }
+
+    private fun MenuPanel.press(keys: List<Key>) = keys.forEach { handle(Event.KeyDown(it)) }
+
+    @Test
+    fun `a name is written with capital letters, until the enter`() {
+        val panel = writeOver("OLD")
+        panel.press(listOf(Key.BACKSPACE, Key('d'), Key('1'), Key(' '), Key.UP, Key.function(1)))
+        assertEquals("OLD1 ", panel.writing?.text)
+
+        panel.press(listOf(Key.ENTER))
+        assertNull(panel.writing)
+        assertEquals(listOf("OLD1 "), done)
+    }
+
+    @Test
+    fun `a name that is too long is cut, and one that is empty does nothing`() {
+        val panel = writeOver("")
+        panel.press(listOf(Key.ENTER))
+        assertTrue(done.isEmpty())
+
+        panel.press(listOf(Key.ENTER) + List(30) { Key('a') } + Key.ENTER)
+        assertEquals(23, done.single().length)
+    }
+
+    @Test
+    fun `escape forgets what was written, and the menu is still there`() {
+        val panel = writeOver("OLD")
+        panel.press(listOf(Key('x'), Key.ESCAPE))
+        assertNull(panel.writing)
+        assertTrue(panel.isOpen)
+        assertTrue(done.isEmpty())
+    }
+
+    @Test
+    fun `a shortcut can leave its key to the game`() {
+        var isFree = false
+        val panel = menuPanel(main) { shortcut(Key('-'), Sound.STNMOV, { isFree }) { done += "less" } }
+        assertFalse(panel.handle(Event.KeyDown(Key('-'))))
+        isFree = true
+        assertTrue(panel.handle(Event.KeyDown(Key('-'))))
+        assertEquals(listOf("less"), done)
+    }
 }

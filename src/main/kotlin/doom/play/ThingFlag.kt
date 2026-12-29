@@ -92,5 +92,5 @@ operator fun ThingFlag.setValue(thing: Thing, property: KProperty<*>, value: Boo
     if (value) thing.flags += this else thing.flags -= this
 }
 
-/** It goes through the walls: the cheat of the original, until there are cheats. */
+/** It goes through the walls: that is what a cheat does. */
 var Thing.isGhost: Boolean by ThingFlag.NO_CLIP

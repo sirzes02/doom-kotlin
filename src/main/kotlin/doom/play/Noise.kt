@@ -44,7 +44,7 @@ internal fun Thing.alertMonsters() {
     flood(sector, crossed = 0)
 }
 
-/** The sound comes from this thing. Nobody hears it until there is somebody in [World.onSound]. */
+/** The sound comes from this thing. Who hears it is in [World.onSound]. */
 internal fun Thing.cry(sound: Sound) = world.onSound(sound, this)
 
 /** When it sees somebody, or when it dies (A_Scream): the soldiers and the imps do not have only one voice. */

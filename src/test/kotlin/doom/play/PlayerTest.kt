@@ -292,4 +292,18 @@ class PlayerTest {
         damageOf(special = 11)
         assertEquals(Exit.NORMAL, world.exit)
     }
+
+    @Test
+    fun `between two levels it only counts a key once, and none that was already held`() {
+        fun press(isShooting: Boolean = false, isUsing: Boolean = false): Boolean {
+            player.command = Command(isShooting = isShooting, isUsing = isUsing)
+            return player.pressesAgain()
+        }
+
+        assertFalse(press(isShooting = true, isUsing = true))
+        assertFalse(press(isShooting = true))
+        assertTrue(press(isShooting = true, isUsing = true))
+        assertFalse(press())
+        assertTrue(press(isShooting = true))
+    }
 }

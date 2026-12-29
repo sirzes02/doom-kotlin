@@ -5,6 +5,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.sound.Sound
 import java.util.EnumMap
 import java.util.EnumSet
 
@@ -106,8 +107,8 @@ class Arsenal(private val player: Player, kit: Kit) {
     private var pending: Weapon? = null
 
     /** attackdown: if the key was already pressed. At first it does as if it were, so as not to shoot at once. */
-    var isTriggerHeld = true
-        private set
+    var isTriggerHeld = kit.wasShooting
+        internal set
 
     /** refire: if this shot comes right after another one. Then it is less accurate. */
     private var isRefiring = false
@@ -206,6 +207,7 @@ class Arsenal(private val player: Player, kit: Kit) {
     /** P_BringUpWeapon: the [current] one comes from below. */
     private fun bringUp() {
         pending = null
+        if (current == Weapon.CHAINSAW) thing.cry(Sound.SAWUP)
         gun.y = BOTTOM
         gun.enter(current.upState)
     }
@@ -243,17 +245,25 @@ class Arsenal(private val player: Player, kit: Kit) {
             Action.WEAPON_READY -> beReady()
             Action.LOWER -> lower()
             Action.RAISE -> raise()
-            Action.REFIRE, Action.CLOSE_SHOTGUN2 -> refire()
+            Action.REFIRE -> refire()
             Action.CHECK_RELOAD -> checkAmmo()
+            Action.OPEN_SHOTGUN2 -> thing.cry(Sound.DBOPN)
+            Action.LOAD_SHOTGUN2 -> thing.cry(Sound.DBLOAD)
+            Action.CLOSE_SHOTGUN2 -> {
+                thing.cry(Sound.DBCLS)
+                refire()
+            }
+
             Action.GUN_FLASH -> showShot()
             Action.PUNCH -> punch()
             Action.SAW -> saw()
-            Action.FIRE_PISTOL -> shootBullets(1, isAccurate = !isRefiring)
-            Action.FIRE_SHOTGUN -> shootBullets(SHOTGUN_PELLETS, isAccurate = false)
+            Action.FIRE_PISTOL -> shootBullets(1, Sound.PISTOL, isAccurate = !isRefiring)
+            Action.FIRE_SHOTGUN -> shootBullets(SHOTGUN_PELLETS, Sound.SHOTGN, isAccurate = false)
             Action.FIRE_SHOTGUN2 -> shootTwoBarrels()
             Action.FIRE_CHAINGUN -> shootChaingun()
             Action.FIRE_MISSILE -> launch(ThingType.ROCKET)
             Action.FIRE_PLASMA -> launchPlasma()
+            Action.BFG_SOUND -> thing.cry(Sound.BFG)
             Action.FIRE_BFG -> launch(ThingType.BFG)
             Action.LIGHT0 -> extraLight = 0
             Action.LIGHT1 -> extraLight = 1
@@ -265,6 +275,8 @@ class Arsenal(private val player: Player, kit: Kit) {
     /** A_WeaponReady: waits for an order, and moves with the steps meanwhile. */
     private fun beReady() {
         if (thing.state == State.PLAY_ATK1 || thing.state == State.PLAY_ATK2) thing.enter(State.PLAY)
+        // Its motor is heard also when it does nothing
+        if (gun.state == State.SAW) thing.cry(Sound.SAWIDL)
 
         if (pending != null || thing.health <= 0) return gun.enter(current.downState)
 
@@ -321,7 +333,8 @@ class Arsenal(private val player: Player, kit: Kit) {
     }
 
     /** A_FirePistol and A_FireShotgun: all the bullets of a shot go to the same height. */
-    private fun shootBullets(count: Int, isAccurate: Boolean) {
+    private fun shootBullets(count: Int, sound: Sound, isAccurate: Boolean) {
+        thing.cry(sound)
         useAmmo()
         showShot()
 
@@ -329,8 +342,9 @@ class Arsenal(private val player: Player, kit: Kit) {
         repeat(count) { thing.shootBullet(isAccurate, slope) }
     }
 
-    /** A_FireCGun: its two pictures have different flashes. The second bullet can be missing. */
+    /** A_FireCGun: its two pictures have different flashes. The second bullet can be missing, but it is heard. */
     private fun shootChaingun() {
+        thing.cry(Sound.PISTOL)
         if (!canShoot()) return
 
         useAmmo()
@@ -340,6 +354,7 @@ class Arsenal(private val player: Player, kit: Kit) {
 
     /** A_FireShotgun2: the pellets also go up and down. */
     private fun shootTwoBarrels() {
+        thing.cry(Sound.DSHTGN)
         useAmmo()
         showShot()
 
@@ -378,12 +393,18 @@ class Arsenal(private val player: Player, kit: Kit) {
     /** A_Punch. */
     private fun punch() {
         val strength = if (Power.STRENGTH in player.powers) 10 else 1
-        hitNear(MELEE_RANGE, strength)?.let { thing.angle = it }
+        val direction = hitNear(MELEE_RANGE, strength) ?: return
+
+        thing.cry(Sound.PUNCH)
+        thing.angle = direction
     }
 
     /** A_Saw: it does not look straight at the victim, but shakes around it. */
     private fun saw() {
-        val direction = hitNear(SAW_RANGE) ?: return
+        val direction = hitNear(SAW_RANGE)
+        thing.cry(if (direction == null) Sound.SAWFUL else Sound.SAWHIT)
+        if (direction == null) return
+
         val turn = direction - thing.angle
 
         thing.angle =

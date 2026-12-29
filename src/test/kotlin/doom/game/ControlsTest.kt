@@ -2,6 +2,7 @@ package doom.game
 
 import doom.app.Event
 import doom.app.Key
+import doom.app.MouseButton
 import doom.play.Command
 import doom.play.Weapon
 import kotlin.test.assertEquals
@@ -93,5 +94,40 @@ class ControlsTest {
         press(listOf(Key.CONTROL, Key(' ')))
 
         assertEquals(Command(isShooting = true, isUsing = true), controls.command())
+    }
+
+    @Test
+    fun `the mouse turns and walks, only for a tic`() {
+        controls.handle(Event.MouseMoved(right = 10, forward = 20))
+        assertEquals(Command(forward = 20, turn = -80), controls.command())
+        assertEquals(Command(), controls.command())
+    }
+
+    @Test
+    fun `its sensitivity can change at any moment`() {
+        var sensitivity = 0
+        val controls = Controls { sensitivity }
+        controls.handle(Event.MouseMoved(right = 10, forward = 0))
+        assertEquals(-40, controls.command().turn)
+        sensitivity = 9
+        controls.handle(Event.MouseMoved(right = 10, forward = 0))
+        assertEquals(-112, controls.command().turn)
+    }
+
+    @Test
+    fun `its buttons shoot, step aside and walk`() {
+        for (button in MouseButton.entries) controls.handle(Event.MouseDown(button))
+        controls.handle(Event.MouseMoved(right = 10, forward = 0))
+        assertEquals(Command(forward = 25, side = 20, isShooting = true), controls.command())
+
+        for (button in MouseButton.entries) controls.handle(Event.MouseUp(button))
+        assertEquals(Command(), controls.command())
+    }
+
+    @Test
+    fun `with turbo everything but the turns is faster`() {
+        val controls = Controls(turbo = 200)
+        for (key in listOf(Key.UP, Key.SHIFT, Key('.'), Key.LEFT)) controls.handle(Event.KeyDown(key))
+        assertEquals(Command(forward = 100, side = 80, turn = 320), controls.command())
     }
 }

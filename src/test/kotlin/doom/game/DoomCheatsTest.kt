@@ -179,6 +179,12 @@ class DoomCheatsTest {
         stage.type("iddqd")
         game.world.complete()
         stage.tick()
+        while (game.intermission != null) {
+            for (event in listOf(Event.KeyDown(Key(' ')), Event.KeyUp(Key(' ')))) {
+                stage.handle(event)
+                stage.tick()
+            }
+        }
         assertNotSame(player, game.player)
         assertTrue(Cheat.GOD_MODE in game.player.cheats)
     }
@@ -191,5 +197,19 @@ class DoomCheatsTest {
         repeat(2) { stage.tick() }
         assertNotSame(player, game.player)
         assertTrue(game.player.cheats.isEmpty())
+    }
+
+    @Test
+    fun `idmus changes the music until the level ends`() {
+        assertEquals("E1M1", game.track?.name)
+        stage.type("idmus13")
+        assertEquals("E1M3", game.track?.name)
+        assertEquals("Music Change", player.message?.text)
+
+        stage.type("idmus00")
+        assertEquals("IMPOSSIBLE SELECTION", player.message?.text)
+        assertEquals("E1M3", game.track?.name)
+        stage.type("idclev12")
+        assertEquals("E1M2", game.track?.name)
     }
 }
