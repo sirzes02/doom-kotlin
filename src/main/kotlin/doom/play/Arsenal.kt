@@ -106,7 +106,8 @@ class Arsenal(private val player: Player, kit: Kit) {
     private var pending: Weapon? = null
 
     /** attackdown: if the key was already pressed. At first it does as if it were, so as not to shoot at once. */
-    private var isTriggerHeld = true
+    var isTriggerHeld = true
+        private set
 
     /** refire: if this shot comes right after another one. Then it is less accurate. */
     private var isRefiring = false

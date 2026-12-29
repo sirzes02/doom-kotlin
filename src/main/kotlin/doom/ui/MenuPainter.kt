@@ -2,7 +2,7 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.ui
 
-import doom.video.Patch
+import doom.video.Pictures
 import doom.video.Screen
 import doom.wad.Wad
 
@@ -18,9 +18,9 @@ private val SKULLS = listOf("M_SKULL1", "M_SKULL2")
 private const val SKULL_TICS = 8
 
 /** Draws the menus over what is on the screen. */
-class MenuPainter(private val wad: Wad) {
+class MenuPainter(wad: Wad) {
     private val font = Font(wad)
-    private val patches = mutableMapOf<String, Patch>()
+    private val pictures = Pictures(wad)
 
     /** M_Drawer: the [time] is only for the eyes of the skull. */
     fun draw(panel: MenuPanel, screen: Screen, time: Int) {
@@ -42,14 +42,12 @@ class MenuPainter(private val wad: Wad) {
     }
 
     private fun drawMenu(menu: Menu, screen: Screen, time: Int) {
-        for (decoration in menu.decorations) screen.draw(patch(decoration.picture), decoration.x, decoration.y)
+        for (decoration in menu.decorations) screen.draw(pictures[decoration.picture], decoration.x, decoration.y)
         for ([index, item] in menu.items.withIndex()) {
-            item.picture?.let { screen.draw(patch(it), menu.x, menu.y + index * LINE_HEIGHT) }
+            item.picture?.let { screen.draw(pictures[it], menu.x, menu.y + index * LINE_HEIGHT) }
         }
 
         val skull = SKULLS[time / SKULL_TICS % SKULLS.size]
-        screen.draw(patch(skull), menu.x + SKULL_X, menu.y + SKULL_Y + menu.cursor * LINE_HEIGHT)
+        screen.draw(pictures[skull], menu.x + SKULL_X, menu.y + SKULL_Y + menu.cursor * LINE_HEIGHT)
     }
-
-    private fun patch(name: String): Patch = patches.getOrPut(name) { Patch.read(wad[name]) }
 }

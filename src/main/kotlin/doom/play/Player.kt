@@ -68,6 +68,10 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
     /** The direction in which it looks is that of its thing. */
     var angle: Angle by thing::angle
 
+    /** What is left of it. That of its thing can be below 0, but not this one. */
+    val health: Int
+        get() = maxOf(thing.health, 0)
+
     /** viewz: the height from which it sees the level. */
     var eyes = thing.z + EYE_HEIGHT
         private set
@@ -92,7 +96,8 @@ class Player(val thing: Thing, kit: Kit = Kit()) {
         private set
 
     /** Who hurt it the last time, or null if it was the level. */
-    private var attacker: Thing? = null
+    var attacker: Thing? = null
+        private set
 
     /** bonuscount: how golden the screen is. */
     var bonus = 0

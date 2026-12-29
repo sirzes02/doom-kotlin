@@ -21,6 +21,7 @@ import doom.render.tint
 import doom.ui.Font
 import doom.ui.Hud
 import doom.ui.MenuPainter
+import doom.ui.StatusBar
 import doom.video.Palette
 import doom.video.Patch
 import doom.video.Screen
@@ -72,10 +73,11 @@ private fun rulesOf(arguments: Arguments) =
 
 /** D_DoomLoop: from the [first] thing that it has to do, until somebody wants to quit. */
 private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
-    val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
+    val renderer = Renderer(wad, Viewport(Screen.WIDTH, StatusBar.TOP))
     val palettes = Palette.readAll(wad["PLAYPAL"])
     val doom = Doom(wad, renderer.textures::heightOf).apply(first)
     val hud = Hud(Font(wad))
+    val statusBar = StatusBar(wad)
     val menuPainter = MenuPainter(wad)
     val screen = Screen()
     val clock = TicClock()
@@ -86,8 +88,9 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
 
             for (event in window.events()) doom.handle(event)
             doom.tick()
+            (doom.stage as? Stage.InLevel)?.let { statusBar.tick(it.game.player) }
 
-            val palette = palettes[display(doom.stage, renderer, hud, screen)]
+            val palette = palettes[display(doom.stage, renderer, hud, statusBar, screen)]
             menuPainter.draw(doom.menus, screen, doom.time)
             window.show(screen, palette)
 
@@ -97,7 +100,13 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
 }
 
 /** D_Display: draws what the program is doing, and returns the number of its palette. */
-private fun display(stage: Stage, renderer: Renderer, hud: Hud, screen: Screen): Int =
+private fun display(
+    stage: Stage,
+    renderer: Renderer,
+    hud: Hud,
+    statusBar: StatusBar,
+    screen: Screen,
+): Int =
     when (stage) {
         is Stage.Page -> {
             screen.draw(stage.picture)
@@ -107,6 +116,7 @@ private fun display(stage: Stage, renderer: Renderer, hud: Hud, screen: Screen):
         is Stage.InLevel -> {
             val player = stage.game.player
             renderer.draw(player, screen)
+            statusBar.draw(player, screen)
             hud.draw(player, screen)
             player.tint
         }
