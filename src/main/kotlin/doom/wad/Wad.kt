@@ -19,6 +19,8 @@ class Wad(val lumps: List<Lump>) {
     /** W_CheckNumForName: the lump with that name, in upper or lower case, or null. Only 8 letters count. */
     fun find(name: String): Lump? = byName[name.take(NAME_LENGTH).uppercase()]
 
+    operator fun contains(name: String): Boolean = find(name) != null
+
     /** W_GetNumForName: the lump with that name, which has to be there. */
     operator fun get(name: String): Lump = find(name) ?: throw WadException("lump not found: $name")
 

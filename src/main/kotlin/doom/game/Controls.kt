@@ -10,8 +10,8 @@ import doom.play.Weapon
 /** The keys of each move: those of the original, and others for the left hand. */
 private val FORWARD = setOf(Key.UP, Key('w'))
 private val BACKWARD = setOf(Key.DOWN, Key('s'))
-val TURN_LEFT = setOf(Key.LEFT, Key('a'))
-val TURN_RIGHT = setOf(Key.RIGHT, Key('d'))
+private val TURN_LEFT = setOf(Key.LEFT, Key('a'))
+private val TURN_RIGHT = setOf(Key.RIGHT, Key('d'))
 private val STEP_LEFT = setOf(Key(','), Key('q'))
 private val STEP_RIGHT = setOf(Key('.'), Key('e'))
 private val SHOOT = setOf(Key.CONTROL, Key('f'))

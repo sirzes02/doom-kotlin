@@ -5,7 +5,9 @@ import java.nio.file.Path
 import kotlin.io.path.writeBytes
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -35,6 +37,8 @@ class WadTest {
     @Test
     fun `a missing lump is null with find and an error with get`() {
         assertNull(wad.find("NOTHING"))
+        assertFalse("NOTHING" in wad)
+        assertTrue("first" in wad)
         val error = assertFailsWith<WadException> { wad["NOTHING"] }
         assertEquals("lump not found: NOTHING", error.message)
     }

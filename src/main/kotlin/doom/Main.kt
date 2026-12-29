@@ -5,18 +5,15 @@ import doom.app.Event
 import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
-import doom.game.Controls
-import doom.game.Game
+import doom.game.Doom
 import doom.game.MapName
-import doom.game.TURN_LEFT
-import doom.game.TURN_RIGHT
+import doom.game.Stage
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
 import doom.play.PLAYER_1_START
 import doom.play.buildLevel
-import doom.play.isGhost
 import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
@@ -32,12 +29,6 @@ import kotlin.io.path.Path
 
 private const val DEFAULT_IWAD = "wads/doom1.wad"
 
-/** Where Enter leads from the title, until there are menus. */
-private val FIRST_MAP = MapName.InEpisode(episode = 1, number = 1)
-
-/** While it is held, the player goes through the walls, until there are cheats. */
-private val GHOST_KEY = Key('n')
-
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 fun main(args: Array<String>) {
     val arguments = Arguments(args.toList())
@@ -47,94 +38,62 @@ fun main(args: Array<String>) {
     val wad = files.map(::openFile).reduce(Wad::plus)
     println("${wad.lumps.size} lumps")
 
-    // Only the last one is in the original: the others show what the files hold
+    // Only -playdemo is in the original
     val map = arguments["-map"]
     val picture = arguments["-picture"]
     val walk = arguments["-walk"]
+    val demo = arguments["-playdemo"]
 
     when {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> play(wad, requireNotNull(MapName.parse(walk)) { "not the name of a map: $walk" })
-        else -> showPages(wad)
+        walk != null -> start(wad) { play(requireNotNull(MapName.parse(walk)) { "not the name of a map: $walk" }) }
+        demo != null -> start(wad) { require(playDemo(demo)) { "not a demo that can be played: $demo" } }
+        else -> start(wad)
     }
 }
 
-/** The pages of the title, turned with the left and right arrows, or with A and D. Enter leads to the first map. */
-private fun showPages(wad: Wad) {
-    val pages = listOf("TITLEPIC", "CREDIT", "HELP1", "HELP2").mapNotNull { wad.find(it) }.map { Patch.read(it) }
-    var page = 0
-    var isStarting = false
-
-    everyTic(
-        wad,
-        onEvent = { event ->
-            if (event is Event.KeyDown && event.key in TURN_LEFT) page--
-            if (event is Event.KeyDown && event.key in TURN_RIGHT) page++
-            if (event == Event.KeyDown(Key.ENTER)) isStarting = true
-        },
-        draw = { screen ->
-            screen.draw(pages[page.mod(pages.size)])
-            0
-        },
-        isOver = { isStarting },
-    )
-    if (isStarting) play(wad, FIRST_MAP)
-}
-
-/** Plays from a map to the last one. */
-private fun play(wad: Wad, map: MapName) {
+/** D_DoomLoop: from the [first] thing that it has to do, until the window is closed or Escape pressed. */
+private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
-    val game = Game(wad, map, renderer.textures::heightOf)
-    val controls = Controls()
-
-    everyTic(
-        wad,
-        onEvent = controls::handle,
-        draw = { screen ->
-            game.player.thing.isGhost = GHOST_KEY in controls
-            game.tick(controls.command())
-
-            renderer.draw(game.player, screen)
-            game.player.tint
-        },
-        isOver = { game.isWon },
-    )
-    // The end of the story comes with f_finale.c
-    if (game.isWon) println("${game.map} was the last map: you have won")
-}
-
-/**
- * D_DoomLoop: until the window is closed or Escape pressed, gives the events to the caller and shows what it draws. The
- * caller also returns the number of the palette.
- */
-private inline fun everyTic(
-    wad: Wad,
-    onEvent: (Event) -> Unit,
-    draw: (Screen) -> Int,
-    isOver: () -> Boolean = { false }
-) {
     val palettes = Palette.readAll(wad["PLAYPAL"])
+    val doom = Doom(wad, renderer.textures::heightOf).apply(first)
     val screen = Screen()
     val clock = TicClock()
 
     Window("DOOM").use { window ->
-        while (!isOver()) {
+        while (true) {
             val tic = clock.tics()
 
             for (event in window.events()) {
                 if (event == Event.Quit || event == Event.KeyDown(Key.ESCAPE)) return
-                onEvent(event)
+                doom.handle(event)
             }
+            doom.tick()
 
-            val number = draw(screen)
-            window.show(screen, palettes[number])
+            val palette = palettes[display(doom.stage, renderer, screen)]
+            window.show(screen, palette)
 
             while (clock.tics() == tic) Thread.sleep(1)
         }
     }
 }
+
+/** D_Display: draws what the program is doing, and returns the number of its palette. */
+private fun display(stage: Stage, renderer: Renderer, screen: Screen): Int =
+    when (stage) {
+        is Stage.Page -> {
+            screen.draw(stage.picture)
+            0
+        }
+
+        is Stage.InLevel -> {
+            val player = stage.game.player
+            renderer.draw(player, screen)
+            player.tint
+        }
+    }
 
 /** As in the original, a file that is not there is only reported. */
 private fun openFile(name: String): Wad =
