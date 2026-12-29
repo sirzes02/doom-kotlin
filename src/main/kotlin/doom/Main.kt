@@ -6,6 +6,7 @@ import doom.app.versionText
 import doom.game.Doom
 import doom.game.MapName
 import doom.game.Stage
+import doom.game.title
 import doom.math.toFixed
 import doom.platform.Window
 import doom.platform.toImage
@@ -18,6 +19,7 @@ import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
 import doom.render.tint
+import doom.ui.AutomapPainter
 import doom.ui.Font
 import doom.ui.Hud
 import doom.ui.MenuPainter
@@ -73,13 +75,8 @@ private fun rulesOf(arguments: Arguments) =
 
 /** D_DoomLoop: from the [first] thing that it has to do, until somebody wants to quit. */
 private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
-    val renderer = Renderer(wad, Viewport(Screen.WIDTH, StatusBar.TOP))
-    val palettes = Palette.readAll(wad["PLAYPAL"])
-    val doom = Doom(wad, renderer.textures::heightOf).apply(first)
-    val hud = Hud(Font(wad))
-    val statusBar = StatusBar(wad)
-    val menuPainter = MenuPainter(wad)
-    val screen = Screen()
+    val display = Display(wad)
+    val doom = Doom(wad, display.renderer.textures::heightOf).apply(first)
     val clock = TicClock()
 
     Window("DOOM").use { window ->
@@ -88,39 +85,61 @@ private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
 
             for (event in window.events()) doom.handle(event)
             doom.tick()
-            (doom.stage as? Stage.InLevel)?.let { statusBar.tick(it.game.player) }
-
-            val palette = palettes[display(doom.stage, renderer, hud, statusBar, screen)]
-            menuPainter.draw(doom.menus, screen, doom.time)
-            window.show(screen, palette)
+            display.tick(doom.stage)
+            window.show(display.screen, display.draw(doom))
 
             while (clock.tics() == tic) Thread.sleep(1)
         }
     }
 }
 
-/** D_Display: draws what the program is doing, and returns the number of its palette. */
-private fun display(
-    stage: Stage,
-    renderer: Renderer,
-    hud: Hud,
-    statusBar: StatusBar,
-    screen: Screen,
-): Int =
-    when (stage) {
-        is Stage.Page -> {
-            screen.draw(stage.picture)
-            0
+/** All that draws something, and the [screen] where it does it. */
+private class Display(wad: Wad) {
+    val screen = Screen()
+    val renderer = Renderer(wad, Viewport(Screen.WIDTH, StatusBar.TOP))
+    private val automapPainter = AutomapPainter(wad)
+    private val statusBar = StatusBar(wad)
+    private val hud = Hud(Font(wad))
+    private val menuPainter = MenuPainter(wad)
+    private val palettes = Palette.readAll(wad["PLAYPAL"])
+
+    fun tick(stage: Stage) {
+        if (stage is Stage.InLevel) statusBar.tick(stage.game.player)
+    }
+
+    /** D_Display: draws what the program is doing, and returns its palette. */
+    fun draw(doom: Doom): Palette {
+        val tint =
+            when (val stage = doom.stage) {
+                is Stage.Page -> {
+                    screen.draw(stage.picture)
+                    0
+                }
+
+                is Stage.InLevel -> {
+                    drawLevel(stage)
+                    stage.game.player.tint
+                }
+            }
+        menuPainter.draw(doom.menus, screen, doom.time)
+        return palettes[tint]
+    }
+
+    private fun drawLevel(stage: Stage.InLevel) {
+        val player = stage.game.player
+        // While the automap is open, what is before the player is not marked in it
+        val automap = (stage as? Stage.Play)?.automap?.takeIf { it.isOpen }
+        if (automap == null) {
+            renderer.draw(player, screen)
+        } else {
+            automapPainter.draw(automap, player, screen)
+            hud.drawTitle(stage.game.map.title, screen)
         }
 
-        is Stage.InLevel -> {
-            val player = stage.game.player
-            renderer.draw(player, screen)
-            statusBar.draw(player, screen)
-            hud.draw(player, screen)
-            player.tint
-        }
+        statusBar.draw(player, screen)
+        hud.draw(player, screen)
     }
+}
 
 /** As in the original, a file that is not there is only reported. */
 private fun openFile(name: String): Wad =

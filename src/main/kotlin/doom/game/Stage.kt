@@ -4,6 +4,7 @@ package doom.game
 
 import doom.app.Event
 import doom.play.Command
+import doom.ui.Automap
 import doom.video.Patch
 
 /** gamestate_t: what the program is doing now. */
@@ -36,16 +37,31 @@ sealed interface Stage {
     class Play(override val game: Game) : InLevel {
         private val controls = Controls()
         private val cheats = doomCheats()
+        val automap = Automap { game.player }
+
+        /** It only works with the automap open. */
+        private val mapCheats = cheatCodes {
+            "iddt" {
+                automap.showMore()
+                null
+            }
+        }
 
         override val isOver: Boolean
             get() = game.isWon
 
-        override fun tick() = game.tick(controls.command())
+        override fun tick() {
+            game.tick(controls.command())
+            automap.tick()
+        }
 
         /** What is typed for a cheat also moves the player. */
         override fun handle(event: Event) {
-            if (event is Event.KeyDown) cheats.type(event.key, game)
-            controls.handle(event)
+            if (event is Event.KeyDown) {
+                cheats.type(event.key, game)
+                if (automap.isOpen) mapCheats.type(event.key, game)
+            }
+            if (!automap.handle(event)) controls.handle(event)
         }
     }
 

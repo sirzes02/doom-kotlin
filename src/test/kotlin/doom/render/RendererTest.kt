@@ -2,6 +2,7 @@ package doom.render
 
 import doom.math.Angle
 import doom.math.toFixed
+import doom.play.LineFlag
 import doom.play.ThingType
 import doom.play.World
 import doom.play.buildLevel
@@ -133,6 +134,17 @@ class RendererTest {
         draw(twoRooms(), x = 112, Angle.DEG_180)
 
         assertEquals(listOf(CEILING, WALL, FLOOR), colorsAt(160))
+    }
+
+    @Test
+    fun `what is seen is marked for the automap`() {
+        val level = startWorld(buildLevel(twoRooms())).level
+        val view = View(112.toFixed(), 32.toFixed(), 64.toFixed(), Angle.ZERO)
+        Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT)).draw(level, view, screen)
+
+        // From the second room, looking to the east: its wall there, and not those of the other room
+        assertTrue(level.lines[5].has(LineFlag.MAPPED))
+        assertFalse(level.lines[0].has(LineFlag.MAPPED))
     }
 
     @Test

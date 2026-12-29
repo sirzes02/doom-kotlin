@@ -15,8 +15,8 @@ import kotlin.math.sign
  * in the one where its center is.
  */
 class BlockMap(
-    private val left: Fixed,
-    private val bottom: Fixed,
+    val left: Fixed,
+    val bottom: Fixed,
     private val width: Int,
     private val height: Int,
     private val lines: List<List<Line>>,

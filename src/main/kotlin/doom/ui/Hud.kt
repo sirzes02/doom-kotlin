@@ -11,6 +11,10 @@ private const val MESSAGE_TICS = 4 * TICS_PER_SECOND
 
 /** What is written over the view. */
 class Hud(private val font: Font) {
+    /** The part of HU_Drawer for the name of the map, under the automap. */
+    fun drawTitle(title: String, screen: Screen) =
+        font.write(screen, title, x = 0, y = StatusBar.TOP - 1 - font.height)
+
     fun draw(player: Player, screen: Screen) {
         val message = player.message ?: return
         val age = player.thing.world.time - message.time

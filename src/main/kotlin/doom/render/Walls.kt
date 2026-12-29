@@ -45,6 +45,7 @@ internal class Walls(
         val back = seg.backSector
         val line = seg.line
         val surface = Surface(seg)
+        line.markAsMapped()
 
         val frontBottom = front.floorHeight - view.z
         val backTop = if (back == null) Fixed.ZERO else back.ceilingHeight - view.z

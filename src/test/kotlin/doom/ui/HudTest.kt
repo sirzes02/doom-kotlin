@@ -44,4 +44,10 @@ class HudTest {
         repeat(100) { world.tick() }
         assertEquals('B'.code, firstLetter())
     }
+
+    @Test
+    fun `the title of the map is over the status bar`() {
+        val screen = Screen().also { hud.drawTitle("map", it) }
+        assertEquals(listOf(0, 'M'.code, 'M'.code, 0), listOf(159, 160, 166, 167).map { screen[0, it] })
+    }
 }

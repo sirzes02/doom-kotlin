@@ -7,6 +7,7 @@ import doom.testsupport.demoBytes
 import doom.testsupport.patchBytes
 import doom.testsupport.toLumps
 import doom.testsupport.twoRooms
+import doom.ui.Automap
 import doom.wad.Lump
 import doom.wad.MapThing
 import doom.wad.Wad
@@ -146,6 +147,24 @@ class DoomTest {
 
         assertSame(game, doom.game)
         assertTrue(game.player.thing.x > 40.toFixed())
+    }
+
+    @Test
+    fun `the automap keeps its keys, but the player can still walk`() {
+        val doom = wadOf("E1M1").begin()
+        doom.play(MapName.InEpisode(episode = 1, number = 1))
+        val automap = assertIs<Stage.Play>(doom.stage).automap
+        for (letter in "iddt") doom.handle(Event.KeyDown(Key(letter)))
+        assertEquals(Automap.Detail.KNOWN, automap.detail)
+
+        doom.handle(Event.KeyDown(Key.TAB))
+        for (letter in "iddt") doom.handle(Event.KeyDown(Key(letter)))
+        assertEquals(Automap.Detail.LINES, automap.detail)
+
+        for (letter in "iddt") doom.handle(Event.KeyUp(Key(letter)))
+        doom.handle(Event.KeyDown(Key.UP))
+        repeat(5) { doom.tick() }
+        assertTrue(doom.game.player.thing.x > 40.toFixed())
     }
 
     @Test

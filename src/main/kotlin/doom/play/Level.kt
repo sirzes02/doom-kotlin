@@ -94,7 +94,7 @@ enum class Slope {
 class Line(
     val start: Vertex,
     val end: Vertex,
-    private val flags: Int,
+    private var flags: Int,
     var special: Int,
     val tag: Int,
     val right: Side,
@@ -114,6 +114,11 @@ class Line(
     val box = BoundingBox.EMPTY.including(start.x, start.y).including(end.x, end.y)
 
     fun has(flag: LineFlag): Boolean = flags and flag.bit != 0
+
+    /** The player has seen it, and now it is in the automap. */
+    internal fun markAsMapped() {
+        flags = flags or LineFlag.MAPPED.bit
+    }
 
     /** The one behind it, or null if nothing goes through the line. */
     val backSector: Sector?

@@ -105,6 +105,11 @@ private fun keyOf(code: Int): Key? =
         KeyEvent.VK_ALT,
         KeyEvent.VK_META -> Key.ALT
 
+        // In some keyboards the plus is not over the equals, but in its own key
+        KeyEvent.VK_PLUS,
+        KeyEvent.VK_ADD -> Key('=')
+
+        KeyEvent.VK_SUBTRACT -> Key('-')
         in KeyEvent.VK_F1..KeyEvent.VK_F12 -> Key.function(code - KeyEvent.VK_F1 + 1)
         // From the comma to the closing bracket, with digits and letters between them, the JDK uses ASCII too
         KeyEvent.VK_SPACE,
