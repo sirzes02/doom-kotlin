@@ -20,6 +20,7 @@ class World(
     val textureHeight: (String?) -> Int = ANY_TEXTURE,
     /** P_Random: only for what happens in the levels, so that the same game can be repeated. */
     val random: Random = Random(),
+    val rules: Rules = Rules(),
 ) {
     val thinkers = Thinkers()
 
@@ -40,6 +41,9 @@ class World(
 
     /** braintargets and braintargeton: where the last boss will throw its cubes. */
     internal var cubeTargets: Iterator<Thing> = emptyList<Thing>().iterator()
+
+    /** easy: with the easy skills, the last boss only throws every other cube. */
+    internal var isCubeSkipped = true
 
     /** S_StartSound: what to do with each sound, and where it comes from: from everywhere if it is null. */
     var onSound: (Sound, SoundSource?) -> Unit = { _, _ -> }
@@ -74,8 +78,9 @@ fun startWorld(
     textureHeight: (String?) -> Int = ANY_TEXTURE,
     random: Random = Random(),
     kit: Kit = Kit(),
+    rules: Rules = Rules(),
 ): World =
-    World(level, textureHeight, random).apply {
+    World(level, textureHeight, random, rules).apply {
         placeThings(kit)
         startLights()
         startDoors()

@@ -71,7 +71,7 @@ internal fun Thing.chase() {
         // It does not attack twice in a row
         ThingFlag.JUST_ATTACKED in flags -> {
             flags -= ThingFlag.JUST_ATTACKED
-            changeDirection(enemy)
+            if (!world.rules.isFast) changeDirection(enemy)
         }
 
         type.meleeState != null && canReach(enemy) -> {
@@ -79,7 +79,7 @@ internal fun Thing.chase() {
             enter(type.meleeState)
         }
 
-        type.missileState != null && stepsLeft == 0 && wantsToShoot(enemy) -> {
+        type.missileState != null && (stepsLeft == 0 || world.rules.isFast) && wantsToShoot(enemy) -> {
             enter(type.missileState)
             flags += ThingFlag.JUST_ATTACKED
         }

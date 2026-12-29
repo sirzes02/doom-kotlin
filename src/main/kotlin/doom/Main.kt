@@ -13,6 +13,8 @@ import doom.platform.Window
 import doom.platform.toImage
 import doom.play.Level
 import doom.play.PLAYER_1_START
+import doom.play.Rules
+import doom.play.Skill
 import doom.play.buildLevel
 import doom.play.subSectorAt
 import doom.render.Renderer
@@ -48,11 +50,24 @@ fun main(args: Array<String>) {
         "-lumps" in arguments -> for ([index, lump] in wad.lumps.withIndex()) println("$index: $lump")
         map != null -> println(describe(buildLevel(MapData.read(wad, map))))
         picture != null -> savePicture(wad, picture)
-        walk != null -> start(wad) { play(requireNotNull(MapName.parse(walk)) { "not the name of a map: $walk" }) }
+        walk != null -> start(wad) { play(mapNamed(walk), rulesOf(arguments)) }
+        "-skill" in arguments -> start(wad) { play(rules = rulesOf(arguments)) }
         demo != null -> start(wad) { require(playDemo(demo)) { "not a demo that can be played: $demo" } }
         else -> start(wad)
     }
 }
+
+private fun mapNamed(name: String): MapName =
+    requireNotNull(MapName.parse(name)) { "not the name of a map: $name" }
+
+/** The part of D_DoomMain for `-skill`, from 1 to 5, `-nomonsters`, `-fast` and `-respawn`. */
+private fun rulesOf(arguments: Arguments) =
+    Rules(
+        skill = arguments.number("-skill")?.let { Skill.entries.getOrNull(it - 1) } ?: Skill.MEDIUM,
+        hasMonsters = "-nomonsters" !in arguments,
+        wantsSpeed = "-fast" in arguments,
+        wantsReturns = "-respawn" in arguments,
+    )
 
 /** D_DoomLoop: from the [first] thing that it has to do, until the window is closed or Escape pressed. */
 private fun start(wad: Wad, first: Doom.() -> Unit = {}) {

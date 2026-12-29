@@ -6,6 +6,8 @@ import doom.play.Command
 import doom.play.DoorKey
 import doom.play.Exit
 import doom.play.Power
+import doom.play.Rules
+import doom.play.Skill
 import doom.play.Weapon
 import doom.play.hurt
 import doom.play.tryMove
@@ -139,6 +141,18 @@ class GameTest {
         assertEquals("E1M2", game.map.toString())
         assertEquals(100, game.player.thing.health)
         assertEquals(50, game.player.arsenal[Ammo.CLIP])
+    }
+
+    @Test
+    fun `all the maps have the same rules`() {
+        val rules = Rules(Skill.HARD, hasMonsters = false)
+        val game = Game(wadOf("E1M1", "E1M2"), MapName.InEpisode(episode = 1, number = 1), rules) { 128 }
+        assertEquals(rules, game.world.rules)
+        game.crossExit()
+        game.tick()
+
+        assertEquals("E1M2", game.map.toString())
+        assertEquals(rules, game.world.rules)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package doom.game
 
 import doom.play.Command
+import doom.play.Rules
+import doom.play.Skill
 import doom.play.Weapon
 import doom.testsupport.demoBytes
 import doom.wad.Lump
@@ -61,13 +63,23 @@ class DemoTest {
     }
 
     @Test
+    fun `the rules are in the header`() {
+        assertEquals(Rules(), read(demoBytes())?.rules)
+        assertEquals(Rules(Skill.NIGHTMARE), read(demoBytes(skill = 4))?.rules)
+
+        assertEquals(Rules(wantsReturns = true), read(demoBytes(rules = listOf(0, 1, 0, 0, 0)))?.rules)
+        assertEquals(Rules(wantsSpeed = true), read(demoBytes(rules = listOf(0, 0, 1, 0, 0)))?.rules)
+        assertEquals(Rules(hasMonsters = false), read(demoBytes(rules = listOf(0, 0, 0, 1, 0)))?.rules)
+    }
+
+    @Test
     fun `it does not play what it would not play well`() {
         assertNotNull(read(demoBytes(version = 110)))
 
         assertNull(read(demoBytes(version = 106)))
         assertNull(read(demoBytes(version = 111)))
-        assertNull(read(demoBytes(skill = 3)))
+        assertNull(read(demoBytes(skill = 5)))
         assertNull(read(demoBytes(players = listOf(1, 1, 0, 0))))
-        for (rule in 0..<5) assertNull(read(demoBytes(rules = List(5) { if (it == rule) 1 else 0 })))
+        assertNull(read(demoBytes(rules = listOf(1, 0, 0, 0, 0))))
     }
 }

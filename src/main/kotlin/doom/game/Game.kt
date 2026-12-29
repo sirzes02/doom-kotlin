@@ -8,6 +8,7 @@ import doom.play.Exit
 import doom.play.Kit
 import doom.play.Life
 import doom.play.Player
+import doom.play.Rules
 import doom.play.World
 import doom.play.buildLevel
 import doom.play.pack
@@ -19,7 +20,12 @@ import doom.wad.Wad
 private const val HIDDEN_MAP = "MAP31"
 
 /** A game from its [first] map: one level after another, until the last one or until nobody plays any more. */
-class Game(private val wad: Wad, first: MapName, private val textureHeight: (String?) -> Int) {
+class Game(
+    private val wad: Wad,
+    first: MapName,
+    private val rules: Rules = Rules(),
+    private val textureHeight: (String?) -> Int,
+) {
     /** It goes on from one level to the next: only a new game starts it again. */
     private val random = Random()
 
@@ -67,5 +73,5 @@ class Game(private val wad: Wad, first: MapName, private val textureHeight: (Str
 
     /** G_DoLoadLevel. */
     private fun load(kit: Kit): World =
-        startWorld(buildLevel(MapData.read(wad, map.toString())), textureHeight, random, kit)
+        startWorld(buildLevel(MapData.read(wad, map.toString())), textureHeight, random, kit, rules)
 }

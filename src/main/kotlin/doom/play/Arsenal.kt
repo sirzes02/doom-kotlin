@@ -134,7 +134,7 @@ class Arsenal(private val player: Player, kit: Kit) {
         val before = this[ammo]
         if (before == limitOf(ammo)) return false
 
-        this[ammo] = minOf(before + amount, limitOf(ammo))
+        this[ammo] = minOf(before + amount * thing.world.rules.skill.ammoFactor, limitOf(ammo))
         if (before == 0) takeOutFor(ammo)
         return true
     }

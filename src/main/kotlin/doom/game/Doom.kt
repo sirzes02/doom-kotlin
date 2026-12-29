@@ -4,6 +4,7 @@ package doom.game
 
 import doom.app.Event
 import doom.app.Key
+import doom.play.Rules
 import doom.video.Patch
 import doom.wad.Wad
 
@@ -22,9 +23,9 @@ class Doom(private val wad: Wad, private val textureHeight: (String?) -> Int) {
     var stage: Stage = titles.next()
         private set
 
-    /** Leaves what is being done and starts a game. */
-    fun play(map: MapName) {
-        stage = Stage.Play(Game(wad, map, textureHeight))
+    /** G_DeferedInitNew: leaves what is being done and starts a game. */
+    fun play(map: MapName = firstMap(), rules: Rules = Rules()) {
+        stage = Stage.Play(Game(wad, map, rules, textureHeight))
     }
 
     /** G_DeferedPlayDemo: tells if there is a demo with that name that can be played. */
@@ -35,7 +36,7 @@ class Doom(private val wad: Wad, private val textureHeight: (String?) -> Int) {
 
     /** Until there are menus, Enter starts a game from the title. */
     fun handle(event: Event) {
-        if (stage !is Stage.Play && event == Event.KeyDown(Key.ENTER)) play(firstMap()) else stage.handle(event)
+        if (stage !is Stage.Play && event == Event.KeyDown(Key.ENTER)) play() else stage.handle(event)
     }
 
     /** What ended in the last tic changes before anything moves. After a game, the title goes on where it was. */
@@ -77,6 +78,6 @@ class Doom(private val wad: Wad, private val textureHeight: (String?) -> Int) {
     /** G_DoPlayDemo. */
     private fun playbackOf(name: String): Stage? {
         val demo = wad.find(name)?.let { Demo.read(it, edition) } ?: return null
-        return Stage.Playback(Game(wad, demo.map, textureHeight), demo.commands)
+        return Stage.Playback(Game(wad, demo.map, demo.rules, textureHeight), demo.commands)
     }
 }

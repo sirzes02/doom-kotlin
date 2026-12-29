@@ -36,13 +36,15 @@ fun Thing.hurt(damage: Int, inflictor: Thing?, source: Thing? = inflictor) {
         momentumY = Fixed.ZERO
         momentumZ = Fixed.ZERO
     }
+    val blow = if (player != null && world.rules.skill == Skill.BABY) damage shr 1 else damage
+
     // The chainsaw does not push its victim out of its reach
     val isSawed = source?.player?.arsenal?.current == Weapon.CHAINSAW
-    if (inflictor != null && ThingFlag.NO_CLIP !in flags && !isSawed) recoilFrom(inflictor, damage)
+    if (inflictor != null && ThingFlag.NO_CLIP !in flags && !isSawed) recoilFrom(inflictor, blow)
 
     // At the end of the first episode the player only gets to the brink of death: the level ends there
-    val isSpared = player != null && sector.special == LAST_FLOOR && damage >= health
-    val harm = if (isSpared) health - 1 else damage
+    val isSpared = player != null && sector.special == LAST_FLOOR && blow >= health
+    val harm = if (isSpared) health - 1 else blow
 
     if (player?.powers?.contains(Power.INVULNERABILITY) == true && harm < IRRESISTIBLE) return
     health -= player?.suffer(harm, source) ?: harm

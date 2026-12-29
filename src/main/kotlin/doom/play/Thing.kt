@@ -5,6 +5,7 @@ package doom.play
 import doom.math.Angle
 import doom.math.Fixed
 import doom.math.toFixed
+import doom.wad.MapThing
 import java.util.EnumSet
 
 /**
@@ -74,7 +75,10 @@ class Thing(
         internal set
 
     /** The tics that it waits before it attacks. */
-    var reactionTime = type.reactionTime
+    var reactionTime = if (world.rules.skill == Skill.NIGHTMARE) 0 else type.reactionTime
+
+    /** spawnpoint: its place in the map. What appears later has none, and it would come back in the (0, 0). */
+    internal var origin = NOWHERE
 
     /** movedir: where it walks to, or null if it cannot go anywhere. */
     var direction: Direction? = Direction.EAST
@@ -110,7 +114,7 @@ class Thing(
         if (isRemoved) return
         if (z != floorZ || momentumZ != Fixed.ZERO) riseOrFall()
 
-        if (tics == FOREVER) return
+        if (tics == FOREVER) return rest()
 
         tics--
         if (tics == 0) enter(state.next)
@@ -121,7 +125,7 @@ class Thing(
         var next = state
         do {
             this.state = next ?: return remove()
-            tics = next.tics
+            tics = world.rules.ticsOf(next)
             next.action?.let { act(it) }
             next = next.next
         } while (tics == 0)
@@ -202,26 +206,34 @@ fun World.spawn(type: ThingType, x: Fixed, y: Fixed, z: Fixed? = null): Thing =
 /** The type of the thing that marks where the first player starts. */
 const val PLAYER_1_START = 1
 
-/** The bits of the options of a thing: its skills, if it waits in ambush, and if it is only for more players. */
-private const val MEDIUM_SKILL = 2
-private const val AMBUSH = 8
+/** The bits of the options of a thing, after those of the skills: if it waits in ambush, or is for more players. */
+internal const val AMBUSH = 8
 private const val MULTIPLAYER = 16
 
-/** P_SpawnMapThing: puts the things of the map in the level, for a single player and the medium skill. */
+private val NOWHERE = MapThing(x = 0, y = 0, angle = 0, type = 0, options = 0)
+
+/** P_SpawnMapThing: puts the things of the map in the level, for a single player and with the rules of the world. */
 fun World.placeThings(kit: Kit = Kit()) {
-    for ((val x, val y, val angle, val number = type, val options) in level.things) {
+    for (place in level.things) {
+        val [x, y, angle, number, options] = place
         if (number == PLAYER_1_START) {
             spawnPlayer(x.toFixed(), y.toFixed(), Angle.ofDegrees(angle), kit)
             continue
         }
         // The original stops the game if it does not know the number
         val type = ThingType.find(number) ?: continue
-        if (options and MEDIUM_SKILL == 0 || options and MULTIPLAYER != 0) continue
+        if (options and rules.skill.bit == 0 || options and MULTIPLAYER != 0) continue
+        if (!rules.hasMonsters && type.isMonster) continue
 
         val thing = spawn(type, x.toFixed(), y.toFixed())
+        thing.origin = place
         thing.angle = Angle.ofDegrees(angle)
         if (options and AMBUSH != 0) thing.flags += ThingFlag.AMBUSH
         // So that those of a type do not move all at once
         if (thing.tics > 0) thing.tics = 1 + random.next() % thing.tics
     }
 }
+
+/** The flying skulls do not count for the end of the level, but they are monsters too. */
+private val ThingType.isMonster: Boolean
+    get() = this == ThingType.SKULL || ThingFlag.COUNT_KILL in flags

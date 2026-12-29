@@ -25,7 +25,8 @@ internal fun Thing.launch(type: ThingType) {
     val aim = findAim()
     val slope = aim?.slope ?: Fixed.ZERO
 
-    world.spawn(type, x, y, z + LAUNCH_HEIGHT).takeOff(this, aim?.angle ?: angle, type.speed.toFixed() * slope)
+    val missile = world.spawn(type, x, y, z + LAUNCH_HEIGHT)
+    missile.takeOff(this, aim?.angle ?: angle, missile.speed.toFixed() * slope)
 }
 
 /** P_SpawnMissile: a monster shoots a missile of a [type] to its [enemy], without looking at what is between them. */
@@ -33,7 +34,7 @@ internal fun Thing.launchAt(enemy: Thing, type: ThingType): Thing {
     val missile = world.spawn(type, x, y, z + LAUNCH_HEIGHT)
     // It is hard to aim at a shadow
     val error = if (ThingFlag.SHADOW in enemy.flags) deviation(20) else Angle.ZERO
-    val rise = (enemy.z - z).perTic(distanceTo(enemy), type.speed.toFixed())
+    val rise = (enemy.z - z).perTic(distanceTo(enemy), missile.speed.toFixed())
 
     missile.takeOff(this, angleTo(enemy) + error, rise)
     return missile
@@ -51,11 +52,11 @@ private fun Thing.takeOff(shooter: Thing, direction: Angle, rise: Fixed) {
     if (!tryMove(spot)) burst()
 }
 
-/** Goes on in another [direction], with the speed of its type. */
+/** Goes on in another [direction], with its [speed]. */
 internal fun Thing.flyTowards(direction: Angle) {
     angle = direction
-    momentumX = type.speed.toFixed() * direction.cos
-    momentumY = type.speed.toFixed() * direction.sin
+    momentumX = speed.toFixed() * direction.cos
+    momentumY = speed.toFixed() * direction.sin
 }
 
 /** The part of PIT_CheckThing for the missiles: if it finds the [other] in its way. */

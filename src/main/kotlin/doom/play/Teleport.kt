@@ -44,7 +44,7 @@ internal fun Thing.teleport(line: Line): Boolean {
     return true
 }
 
-private fun World.spawnFog(x: Fixed, y: Fixed, z: Fixed) {
+internal fun World.spawnFog(x: Fixed, y: Fixed, z: Fixed) {
     onSound(Sound.TELEPT, spawn(ThingType.TELEPORT_FOG, x, y, z))
 }
 

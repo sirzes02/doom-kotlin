@@ -15,6 +15,8 @@ internal fun World.findCubeTargets() {
 
 /** A_BrainSpit: throws a cube to the next place. */
 internal fun Thing.throwCube() {
+    world.isCubeSkipped = !world.isCubeSkipped
+    if (world.isCubeSkipped && world.rules.skill <= Skill.EASY) return
     // Without places the original divides by zero
     if (!world.cubeTargets.hasNext()) return
 
