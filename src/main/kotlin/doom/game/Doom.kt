@@ -3,8 +3,8 @@
 package doom.game
 
 import doom.app.Event
-import doom.app.Key
 import doom.play.Rules
+import doom.ui.MenuPanel
 import doom.video.Patch
 import doom.wad.Wad
 
@@ -18,10 +18,20 @@ class Doom(private val wad: Wad, private val textureHeight: (String?) -> Int) {
     private val edition = Edition.of(wad)
 
     /** demosequence. */
-    private val titles = titleStages().iterator()
+    private var titles = titleStages().iterator()
 
     var stage: Stage = titles.next()
         private set
+
+    /** gametic: the tics since the program began. */
+    var time = 0
+        private set
+
+    /** If it is time to close the window. */
+    var isOver = false
+        private set
+
+    val menus: MenuPanel = doomMenus(edition)
 
     /** G_DeferedInitNew: leaves what is being done and starts a game. */
     fun play(map: MapName = firstMap(), rules: Rules = Rules()) {
@@ -34,15 +44,39 @@ class Doom(private val wad: Wad, private val textureHeight: (String?) -> Int) {
         return true
     }
 
-    /** Until there are menus, Enter starts a game from the title. */
+    /** D_StartTitle: leaves what is being done and shows the title from the beginning. */
+    fun showTitles() {
+        titles = titleStages().iterator()
+        stage = titles.next()
+    }
+
+    /** I_Quit. */
+    fun quit() {
+        isOver = true
+    }
+
+    /** D_ProcessEvents: first the menus, and then the game. In the title and in the demos, any key opens the menus. */
     fun handle(event: Event) {
-        if (stage !is Stage.Play && event == Event.KeyDown(Key.ENTER)) play() else stage.handle(event)
+        when {
+            event == Event.Quit -> quit()
+            menus.handle(event) -> {}
+            stage !is Stage.Play && event is Event.KeyDown -> menus.open()
+            else -> stage.handle(event)
+        }
     }
 
     /** What ended in the last tic changes before anything moves. After a game, the title goes on where it was. */
     fun tick() {
+        time++
+        if (isPaused()) return
         if (stage.isOver) stage = titles.next()
         stage.tick()
+    }
+
+    /** The beginning of P_Ticker: the menus stop the game, but not before its first tic, so that there is a view. */
+    private fun isPaused(): Boolean {
+        val game = (stage as? Stage.Play)?.game ?: return false
+        return menus.isOpen && game.world.time > 0
     }
 
     private fun firstMap(): MapName =

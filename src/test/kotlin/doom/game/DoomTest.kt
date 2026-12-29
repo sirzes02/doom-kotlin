@@ -98,25 +98,45 @@ class DoomTest {
     }
 
     @Test
-    fun `enter starts the first map, from a page and from a demo`() {
-        for (map in listOf("E1M1", "MAP01")) {
-            val doom = wadOf(map).begin()
-            doom.handle(Event.KeyDown(Key(' ')))
-            assertIs<Stage.Page>(doom.stage)
-
-            doom.handle(Event.KeyDown(Key.ENTER))
-            assertIs<Stage.Play>(doom.stage)
-            assertEquals(map, doom.game.map.toString())
-        }
-
+    fun `any key opens the menus from a page and from a demo, and there they go on`() {
         val doom = wadOf("E1M1").begin()
+        doom.handle(Event.KeyUp(Key(' ')))
+        assertFalse(doom.menus.isOpen)
+        doom.handle(Event.KeyDown(Key(' ')))
+        assertTrue(doom.menus.isOpen)
+
+        doom.menus.close()
         doom.playDemo("DEMO1")
-        doom.handle(Event.KeyDown(Key.ENTER))
-        assertIs<Stage.Play>(doom.stage)
+        doom.handle(Event.KeyDown(Key(' ')))
+        assertTrue(doom.menus.isOpen)
+        repeat(3) { doom.tick() }
+        assertEquals(3, doom.game.world.time)
     }
 
     @Test
-    fun `the keys move the player, and enter does not start again`() {
+    fun `the menus stop a game, but not before its first tic`() {
+        val doom = wadOf("E1M1").begin()
+        doom.play()
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        repeat(5) { doom.tick() }
+        assertEquals(1, doom.game.world.time)
+        assertEquals(5, doom.time)
+
+        doom.handle(Event.KeyDown(Key.ESCAPE))
+        repeat(5) { doom.tick() }
+        assertEquals(6, doom.game.world.time)
+    }
+
+    @Test
+    fun `closing the window ends the program`() {
+        val doom = wadOf("E1M1").begin()
+        assertFalse(doom.isOver)
+        doom.handle(Event.Quit)
+        assertTrue(doom.isOver)
+    }
+
+    @Test
+    fun `the keys move the player, and enter does not open the menus`() {
         val doom = wadOf("E1M1").begin()
         doom.play(MapName.InEpisode(episode = 1, number = 1))
         val game = doom.game

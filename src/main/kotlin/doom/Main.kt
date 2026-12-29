@@ -1,8 +1,6 @@
 package doom
 
 import doom.app.Arguments
-import doom.app.Event
-import doom.app.Key
 import doom.app.TicClock
 import doom.app.versionText
 import doom.game.Doom
@@ -20,6 +18,7 @@ import doom.play.subSectorAt
 import doom.render.Renderer
 import doom.render.Viewport
 import doom.render.tint
+import doom.ui.MenuPainter
 import doom.video.Palette
 import doom.video.Patch
 import doom.video.Screen
@@ -69,25 +68,24 @@ private fun rulesOf(arguments: Arguments) =
         wantsReturns = "-respawn" in arguments,
     )
 
-/** D_DoomLoop: from the [first] thing that it has to do, until the window is closed or Escape pressed. */
+/** D_DoomLoop: from the [first] thing that it has to do, until somebody wants to quit. */
 private fun start(wad: Wad, first: Doom.() -> Unit = {}) {
     val renderer = Renderer(wad, Viewport(Screen.WIDTH, Screen.HEIGHT))
     val palettes = Palette.readAll(wad["PLAYPAL"])
     val doom = Doom(wad, renderer.textures::heightOf).apply(first)
+    val menuPainter = MenuPainter(wad)
     val screen = Screen()
     val clock = TicClock()
 
     Window("DOOM").use { window ->
-        while (true) {
+        while (!doom.isOver) {
             val tic = clock.tics()
 
-            for (event in window.events()) {
-                if (event == Event.Quit || event == Event.KeyDown(Key.ESCAPE)) return
-                doom.handle(event)
-            }
+            for (event in window.events()) doom.handle(event)
             doom.tick()
 
             val palette = palettes[display(doom.stage, renderer, screen)]
+            menuPainter.draw(doom.menus, screen, doom.time)
             window.show(screen, palette)
 
             while (clock.tics() == tic) Thread.sleep(1)
